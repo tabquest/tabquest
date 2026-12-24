@@ -1,122 +1,88 @@
-@import "tailwindcss";
-@plugin "@tailwindcss/typography";
+@import 'tailwindcss';
+@import '@fontsource-variable/overpass';
+@plugin '@tailwindcss/typography';
 
-@theme {
-  --color-blue-600: #2563eb;
-  --color-blue-800: #1e3a8a;
+@theme inline {
+  --font-sans: 'Overpass Variable', system-ui, sans-serif;
+  --color-ground: var(--ground);
+  --color-contour: var(--contour);
+  --color-card: var(--card);
+  --color-well: var(--well);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-warn: var(--warn);
 }
 
-/* ── Base ─────────────────────────────────────────────────── */
-html {
-  user-select: none;
-  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: black;
+/* The whole look lives in these three scenes. Components never name a colour. */
+:root {
+  color-scheme: light;
+  --ground: #dfeae6;
+  --contour: #b3ccc5;
+  --card: #ffffff;
+  --well: #eef4f2;
+  --ink: #0d3b44;
+  --soft: #48696e;
+  --line: #c9dad5;
+  --accent: #ff5a36;
+  --on-accent: #240a03;
+  --warn: #b32d0c;
+}
+:root[data-scene='dusk'] {
+  --ground: #f3bfa8;
+  --contour: #dd9a7f;
+  --card: #fff5ef;
+  --well: #fbe6da;
+  --ink: #3b1522;
+  --soft: #74434a;
+  --line: #e9c3b1;
+  --warn: #a3260a;
+}
+:root[data-scene='night'] {
+  color-scheme: dark;
+  --ground: #08262d;
+  --contour: #17495a;
+  --card: #103843;
+  --well: #0b2e37;
+  --ink: #e8f3f0;
+  --soft: #a3c2c0;
+  --line: #235462;
+  --warn: #ff9a80;
 }
 
-
-body::-webkit-scrollbar {
-  display: none;
+/* Outside any layer on purpose: Chrome gives extension pages a small default font that beats layered rules. */
+body {
+  @apply bg-ground font-sans text-base wrap-anywhere text-ink;
 }
 
-/* ── Custom Scrollbar (theme-aware) ──────────────────────── */
-.custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: var(--tq-scrollbar-thumb, rgba(255,255,255,.10))
-                   var(--tq-scrollbar-track, rgba(0,0,0,.20));
-  scroll-behavior: smooth;
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: var(--tq-scrollbar-track, rgba(0,0,0,.20));
-  border-radius: 4px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: var(--tq-scrollbar-thumb, rgba(255,255,255,.10));
-  border-radius: 4px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: var(--tq-accent, rgba(255,255,255,.30));
-  opacity: 0.5;
-}
-
-/* ── Theme-Aware Utility Classes ─────────────────────────── */
-
-/* Glass panels */
-@utility tq-glass {
-  background: var(--tq-glass-bg);
-  border: 1px solid var(--tq-glass-border);
-  backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
-  box-shadow: var(--tq-glass-sheen, none);
-}
-
-/* Surface levels */
-@utility tq-surface-1 { background-color: var(--tq-surface-1); }
-@utility tq-surface-2 { background-color: var(--tq-surface-2); }
-@utility tq-surface-3 { background-color: var(--tq-surface-3); }
-@utility tq-surface-elevated { background-color: var(--tq-surface-elevated); }
-@utility tq-surface-overlay { background-color: var(--tq-surface-overlay); }
-
-/* Borders */
-@utility tq-border-1 { border-color: var(--tq-border-1); }
-@utility tq-border-2 { border-color: var(--tq-border-2); }
-
-/* Text levels */
-@utility tq-text-primary   { color: var(--tq-text-primary); }
-@utility tq-text-secondary { color: var(--tq-text-secondary); }
-@utility tq-text-muted     { color: var(--tq-text-muted); }
-
-/* Accent & Semantic */
-@utility tq-accent       { color: var(--tq-accent); }
-@utility tq-accent-bg    { background-color: var(--tq-accent); }
-@utility tq-hover-bg     { background-color: var(--tq-hover-bg); }
-
-@utility tq-success       { color: var(--tq-success); }
-@utility tq-success-bg    { background-color: var(--tq-success); }
-@utility tq-danger        { color: var(--tq-danger); }
-@utility tq-danger-bg     { background-color: var(--tq-danger); }
-@utility tq-warning       { color: var(--tq-warning); }
-@utility tq-warning-bg    { background-color: var(--tq-warning); }
-
-/* Gradient overlays */
-@utility tq-gradient-subtle {
-  background: var(--tq-gradient-subtle);
-}
-
-@utility tq-gradient-glass {
-  background: var(--tq-gradient-glass);
-}
-
-/* ── Smooth theme transition ─────────────────────────────── */
-.tabquest-app,
-.tabquest-app * {
-  transition-property: background-color, border-color, color, box-shadow, backdrop-filter;
-  transition-duration: 0.4s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Exclude elements where transition causes jank */
-.tabquest-app input,
-.tabquest-app textarea,
-.tabquest-app [data-no-theme-transition] {
-  transition-property: none;
-}
-
-/* The Christmas banner needs room: tighten spacing on short screens. */
-@media (max-height: 900px) {
-  .tq-christmas .tq-search-offset {
-    margin-top: 1rem;
+@layer base {
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
   }
-  .tq-christmas .tq-bookmark-offset {
-    padding-block: 0.5rem;
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  dialog {
+    margin: auto;
+  }
+  dialog::backdrop {
+    background: rgb(0 20 26 / 0.55);
+  }
+}
+
+@utility contours {
+  background: var(--contour);
+  mask: url('/map.svg') center / cover no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
   }
 }

@@ -1,0 +1,56 @@
+import { ext, isWebUrl } from '../../platform/browser';
+import type { Db } from '../../storage/db';
+import type { Quest, SavedTab } from '../../storage/schema';
+import { createQuest, markResumed, parkInto } from './model';
+
+export interface OpenTab extends SavedTab {
+  id: number;
+}
+
+const usable = (t: chrome.tabs.Tab): OpenTab[] =>
+  t.id !== undefined && isWebUrl(t.url) ? [{ id: t.id, url: t.url, title: t.title || t.url }] : [];
+
+/** Works from the toolbar popup without any permission prompt. */
+export const currentTab = async (): Promise<OpenTab | null> => {
+  const [tab] = (await ext?.tabs.query({ active: true, currentWindow: true })) ?? [];
+  return tab ? (usable(tab)[0] ?? null) : null;
+};
+
+/** Needs the optional `tabs` permission. Pinned tabs are left alone. */
+export const windowTabs = async (): Promise<OpenTab[]> =>
+  ((await ext?.tabs.query({ currentWindow: true, pinned: false })) ?? []).flatMap(usable);
+
+export const canSeeAllTabs = async (): Promise<boolean> =>
+  (await ext?.permissions.contains({ permissions: ['tabs'] })) ?? false;
+
+export interface ParkRequest {
+  /** null starts a new quest. */
+  questId: string | null;
+  title: string;
+  step: string;
+  tabs: OpenTab[];
+}
+
+/** Saves first. Tabs are closed only after the save has succeeded. */
+export const park = async (db: Db, { questId, title, step, tabs }: ParkRequest): Promise<void> => {
+  const saved = tabs.map(({ url, title: t }) => ({ url, title: t }));
+  const change = await db.tx(questId ? parkInto(questId, saved, step) : createQuest({ title, step, tabs: saved }));
+  if (!change) throw new Error('That quest no longer exists.');
+  if (!ext || !tabs.length) return;
+  const open = await ext.tabs.query({ currentWindow: true });
+  const closing = new Set(tabs.map((t) => t.id));
+  // Closing every tab would close the browser window.
+  if (open.every((t) => closing.has(t.id!))) await ext.tabs.create({});
+  await ext.tabs.remove([...closing]);
+};
+
+/** Opens the first tab in place of `replaceTabId` (or the current page) and the rest behind it. */
+export const resume = async (db: Db, quest: Quest, replaceTabId?: number): Promise<void> => {
+  const [first, ...rest] = quest.tabs.map((t) => t.url).filter(isWebUrl);
+  await db.tx(markResumed(quest.id));
+  if (!first) return;
+  if (!ext) return void open(first, '_blank');
+  for (const url of rest) await ext.tabs.create({ url, active: false });
+  if (replaceTabId !== undefined) await ext.tabs.update(replaceTabId, { url: first });
+  else await ext.tabs.update({ url: first });
+};

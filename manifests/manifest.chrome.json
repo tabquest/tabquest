@@ -1,32 +1,52 @@
 {
-    "manifest_version": 3,
-    "default_locale": "en",
-    "name": "__MSG_extName__",
-    "version": "1.6.0",
-    "description": "__MSG_extDescription__",
-    "icons": {
-        "16": "images/icons/icon16.png",
-        "32": "images/icons/icon32.png",
-        "48": "images/icons/icon48.png",
-        "128": "images/icons/icon128.png"
+  "manifest_version": 3,
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "version": "1.6.0",
+  "description": "__MSG_extDescription__",
+  "icons": {
+    "16": "images/icons/icon16.png",
+    "32": "images/icons/icon32.png",
+    "48": "images/icons/icon48.png",
+    "128": "images/icons/icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "images/icons/icon16.png",
+      "32": "images/icons/icon32.png",
+      "48": "images/icons/icon48.png",
+      "128": "images/icons/icon128.png"
     },
-    "action": {
-        "default_icon": {
-            "16": "images/icons/icon16.png",
-            "32": "images/icons/icon32.png",
-            "48": "images/icons/icon48.png",
-            "128": "images/icons/icon128.png"
-        },
-        "default_title": "TabQuest"
-    },
-    "chrome_url_overrides": {
-        "newtab": "index.html"
-    },
-    "permissions": [
-        "search"
-    ],
-    "background": {
-        "service_worker": "background.js"
-    },
-    "author": "tabquest.dev@gmail.com"
+    "default_title": "Park this tab",
+    "default_popup": "popup.html"
+  },
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "permissions": [
+    "search",
+    "storage",
+    "unlimitedStorage",
+    "alarms",
+    "contextMenus",
+    "activeTab"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "author": "tabquest.dev@gmail.com",
+  "optional_permissions": [
+    "tabs",
+    "bookmarks"
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Q"
+      }
+    }
+  },
+  "omnibox": {
+    "keyword": "tq"
+  }
 }

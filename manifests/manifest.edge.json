@@ -18,10 +18,35 @@
       "48": "images/icons/icon48.png",
       "128": "images/icons/icon128.png"
     },
-    "default_title": "TabQuest"
+    "default_title": "Park this tab",
+    "default_popup": "popup.html"
   },
   "chrome_url_overrides": {
     "newtab": "index.html"
   },
-  "author": "tabquest.dev@outlook.com"
+  "author": "tabquest.dev@outlook.com",
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "alarms",
+    "contextMenus",
+    "activeTab"
+  ],
+  "optional_permissions": [
+    "tabs",
+    "bookmarks"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Q"
+      }
+    }
+  },
+  "omnibox": {
+    "keyword": "tq"
+  }
 }

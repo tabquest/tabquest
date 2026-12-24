@@ -17,7 +17,8 @@
       "48": "images/icons/icon48.png",
       "128": "images/icons/icon128.png"
     },
-    "default_title": "TabQuest"
+    "default_title": "Park this tab",
+    "default_popup": "popup.html"
   },
   "chrome_url_overrides": {
     "newtab": "index.html"
@@ -25,8 +26,33 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "tabquest.dev@gmail.com",
-      "strict_min_version": "79.0"
+      "strict_min_version": "128.0"
     }
   },
-  "author": "tabquest.dev@gmail.com"
+  "author": "tabquest.dev@gmail.com",
+  "permissions": [
+    "storage",
+    "alarms",
+    "contextMenus",
+    "activeTab"
+  ],
+  "optional_permissions": [
+    "tabs",
+    "bookmarks"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "commands": {
+    "_execute_browser_action": {
+      "suggested_key": {
+        "default": "Alt+Q"
+      }
+    }
+  },
+  "omnibox": {
+    "keyword": "tq"
+  }
 }

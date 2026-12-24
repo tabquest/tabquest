@@ -1,6 +1,6 @@
 # TabQuest: Open Source Browser Extension
 
-TabQuest is a productivity-focused **Open Source Browser Extension** designed to help you manage bookmarks, tasks, and notes with a clean and customizable interface.
+TabQuest is an **open source new tab page** for picking work back up. Save the tabs, the steps and the next thing to do as a **quest**, close everything, and resume it later in one click.
 
 [![Chrome](https://img.shields.io/badge/Chrome-Web_Store-blue?logo=google-chrome&logoColor=white)](https://chromewebstore.google.com/detail/tabquest-new-tab-for-prod/ccghcponodnglklmafecngphpilfijpd)
 [![Firefox](https://img.shields.io/badge/Firefox-Add--ons-orange?logo=firefox-browser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/tabquest-productivity-tool/)
@@ -19,48 +19,44 @@ First, install dependencies:
   pnpm install
 ```
 
-To start the development server:
+To start the development server (runs as a normal web page, without the browser's extension features):
 ```bash
   pnpm dev
 ```
 
 ## Build
 
-To create a production build for Chrome, Firefox, or Edge:
+```bash
+  pnpm build:chrome   # or build:edge, build:firefox
+```
+Then load `dist/` as an unpacked extension.
+
+## Check
 
 ```bash
-  pnpm build
+  pnpm check          # types and unit tests
+  pnpm build:chrome && pnpm e2e   # real browser: updates a 1.x install, then a fresh one
 ```
-
-Individual platform builds:
-```bash
-  pnpm build:chrome
-  pnpm build:firefox_edge
-```
+`pnpm e2e` needs [Playwright](https://playwright.dev) with Chromium installed.
 
 ## Features
 
-- <b>Bookmarks Management</b>: Save, organize, and search bookmarks effortlessly.
-
-- <b>Tasks (Todos)</b>: Keep track of your to-dos with a simple and intuitive interface.
-
-- <b>Notes and Code Snippets</b>: Create and search notes, with support for code snippets.
-
-- <b>Customizable Home Page</b>: Personalize your home page for quick access to your favorite sites and social media.
-
-- <b>Clean, Professional UI</b>: Enjoy a consistent and visually appealing interface.
+- **Quests**: a goal with its tabs, steps and notes. Park tabs from the page, the toolbar, right-click or `Alt+Q`, and resume them in one click.
+- **Search**: the web, your quests, bookmarks, notes and tasks from one box. Type `tq` in the address bar to jump to a quest.
+- **Library**: bookmarks, notes (plain, markdown, code) and task lists with reminders.
+- **Scenes**: day, dusk and night, following the clock, or your own photo.
+- **Focus timer**, favourite sites, and weather if you set a city.
+- **Your data is yours**: stored in your browser only, with one-click backup and restore.
 
 ## Tech Stack
 
-**Client:** React, Redux, TailwindCSS, Vite, Framer-motion
-**Backend (Val Town):** [Weather API](https://www.val.town/x/TabQuest/weatherAPI)
+React, TypeScript, Tailwind CSS, Vite and Vitest. See [AGENT.md](AGENT.md) for how it fits together.
 
-## External APIs
+## External services
 
-TabQuest leverages public and custom APIs to provide dynamic features:
-- **Weather API**: Powered by a custom [Val Town](https://www.val.town/x/TabQuest/weatherAPI) endpoint that aggregates weather data. The backend code is open-source and unlisted for transparency.
-- **Favicon Service**: Uses Google's S2 favicon service for bookmark icons.
-- **Feedback**: Integrated via a custom Google Apps Script.
+Nothing is contacted on a new install. Two features do, only when turned on:
+- **Weather**: sends the city name to a small open source [Val Town](https://www.val.town/x/TabQuest/weatherAPI) endpoint.
+- **Real site icons**: asks Google's favicon service for each site's icon. This stays on for people updating from 1.x, who already had it.
 
 ## Contributing
 
