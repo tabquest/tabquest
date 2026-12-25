@@ -84,6 +84,27 @@ test('settings being typed survive a change from another tab', () => {
   expect(rebaseDraft(before, before, after)).toBe(after);
 });
 
+test('favourites edited in two tabs are merged row by row', () => {
+  const row = (name, url = name) => ({ name, url });
+  const [a, b, c] = ['a', 'b', 'c'].map(name => row(name));
+  const cases = [
+    // [what, draft, before, after, expected]
+    ['name here, link there', [row('A', 'a'), b], [a, b], [row('a', 'a2'), b], [row('A', 'a2'), b]],
+    ['same field in both: what is being typed stays', [row('A', 'a')], [a], [row('AA', 'a')], [row('A', 'a')]],
+    ['different rows', [row('A', 'a'), b, c], [a, b, c], [a, b, row('c', 'c2')], [row('A', 'a'), b, row('c', 'c2')]],
+    ['edited here, an earlier row removed there', [a, b, row('C', 'c')], [a, b, c], [b, c], [b, row('C', 'c')]],
+    ['edited here, the same row removed there', [row('A', 'a'), b], [a, b], [b], [row('A', 'a'), b]],
+    ['removed here, edited there', [b], [a, b], [row('A', 'a'), b], [b]],
+    ['added in both', [a, row('x')], [a], [a, row('y')], [a, row('x'), row('y')]],
+    ['the same one added in both', [a, row('x')], [a], [a, row('x')], [a, row('x')]],
+    ['blank new row here, link changed there', [a, row('')], [a], [row('a', 'a2')], [row('a', 'a2'), row('')]],
+    ['two rows with the same name', [row('n', '1'), row('N', '2')], [row('n', '1'), row('n', '2')], [row('n', '1b'), row('n', '2')], [row('n', '1b'), row('N', '2')]],
+  ];
+  for (const [what, draft, before, after, expected] of cases) {
+    expect([what, rebaseDraft(draft, before, after)]).toEqual([what, expected]);
+  }
+});
+
 test('opening the app changes no saved task, note or bookmark', () => {
   const data = {
     tasks: [task('1', { folder: 'gone' })],
