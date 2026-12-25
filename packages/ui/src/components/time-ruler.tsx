@@ -36,9 +36,9 @@ export const TimeRuler = ({ label, percent, ticks, describeTick, className }: Ti
             <span
               style={{ animationDelay: `${index * 6}ms` }}
               className={cn(
-                'w-[1.5px] origin-bottom animate-in rounded-full transition-[height] duration-300 ease-spring fade-in-0 slide-in-from-bottom-2 group-hover:h-6',
+                'w-px origin-bottom animate-in rounded-full transition-[height] duration-300 ease-spring fade-in-0 slide-in-from-bottom-2 group-hover:h-6',
                 index < now && 'h-3 bg-foreground/65',
-                index === now && 'h-6 w-[2.5px] bg-brand',
+                index === now && 'h-6 w-[3px] bg-brand',
                 index > now && 'h-3 bg-foreground/25',
               )}
             />

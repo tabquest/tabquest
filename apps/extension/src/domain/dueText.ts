@@ -51,16 +51,21 @@ export const parseDueText = (typed: string, now = new Date(), pickedDay?: string
   const clock = readClockTime(part);
   if (clock === null) return asTyped;
   const day = (part('day') ?? '').toLowerCase().replace('on ', '');
-  const due = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-    clock?.hour ?? 0,
-    clock?.minute ?? 0,
-  );
-  if (clock && !day && pickedDay && pickedDay.slice(0, 10) !== toLocalDate(now))
-    return { title: groups.title, due: `${pickedDay.slice(0, 10)}${toLocalDateTime(due).slice(10)}` };
+  // Built on its own day from the start: moving a finished time to another day can shift it by an hour
+  // when the clocks change.
+  const dueOn = (date: Date, daysLater = 0) =>
+    new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate() + daysLater,
+      clock?.hour ?? 0,
+      clock?.minute ?? 0,
+    );
+  const picked = pickedDay?.slice(0, 10);
+  if (clock && !day && picked && picked !== toLocalDate(now))
+    return { title: groups.title, due: toLocalDateTime(dueOn(new Date(`${picked}T12:00`))) };
   // No day and already past that time today, so it means tomorrow.
-  due.setDate(due.getDate() + (!day && due <= now ? 1 : daysUntil(day, now)));
+  const isPast = !day && dueOn(now) <= now;
+  const due = dueOn(now, isPast ? 1 : daysUntil(day, now));
   return { title: groups.title, due: clock ? toLocalDateTime(due) : toLocalDate(due) };
 };
