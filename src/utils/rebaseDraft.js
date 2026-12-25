@@ -9,36 +9,52 @@ const likeness = (a, b) => {
 };
 
 // Rows have no ids, but they never change order. Returns a map from row number in `after` to row number in `before`.
+// A row that could be more than one of the old ones is left out: guessing wrong would lose a favourite.
 const matchRows = (before, after) => {
-    const best = Array.from({ length: before.length + 1 }, () => Array(after.length + 1).fill(0));
-    for (let i = before.length - 1; i >= 0; i--) {
-        for (let j = after.length - 1; j >= 0; j--) {
-            const like = likeness(before[i], after[j]);
-            best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], like && like + best[i + 1][j + 1]);
+    const [m, n] = [before.length, after.length];
+    const table = () => Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+    const [head, tail, like] = [table(), table(), table()];
+    for (let i = 0; i < m; i++) {
+        for (let j = 0; j < n; j++) {
+            like[i][j] = likeness(before[i], after[j]);
+            head[i + 1][j + 1] = Math.max(head[i][j + 1], head[i + 1][j], like[i][j] && head[i][j] + like[i][j]);
         }
     }
+    for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+            tail[i][j] = Math.max(tail[i + 1][j], tail[i][j + 1], like[i][j] && like[i][j] + tail[i + 1][j + 1]);
+        }
+    }
+    const best = tail[0][0];
     const matches = new Map();
-    for (let i = 0, j = 0; i < before.length && j < after.length;) {
-        const like = likeness(before[i], after[j]);
-        if (like && best[i][j] === like + best[i + 1][j + 1]) matches.set(j++, i++);
-        else if (best[i][j] === best[i + 1][j]) i++;
-        else j++;
+    for (let j = 0; j < n; j++) {
+        const isNew = head.some((row, i) => row[j] + tail[i][j + 1] === best);
+        const olds = before.flatMap((_, i) => like[i][j] && head[i][j] + like[i][j] + tail[i + 1][j + 1] === best ? [i] : []);
+        if (!isNew && olds.length === 1) matches.set(j, olds[0]);
     }
     return matches;
 };
 
+// No link is ever dropped unseen. Removing a favourite only removes the version that was on screen,
+// and when both tabs gave it a different link, both stay.
 const rebaseList = (draft, before, after) => {
     const mine = matchRows(before, draft);
     const theirs = matchRows(before, after);
     const savedAt = new Map([...theirs].map(([j, i]) => [i, after[j]]));
+    const merged = new Set();
     const kept = draft.flatMap((row, j) => {
         if (!mine.has(j)) return [row];
         const old = before[mine.get(j)];
-        if (savedAt.has(mine.get(j))) return [rebaseDraft(row, old, savedAt.get(mine.get(j)))];
-        // Removed elsewhere: goes, unless it was edited here.
-        return same(row, old) ? [] : [row];
+        const saved = savedAt.get(mine.get(j));
+        if (!saved) return same(row, old) ? [] : [row];
+        if (row.url !== old.url && saved.url !== old.url && row.url !== saved.url) return [row];
+        merged.add(saved);
+        return [rebaseDraft(row, old, saved)];
     });
-    const added = after.filter((row, j) => !theirs.has(j) && !kept.some(other => same(other, row)));
+    const added = after.filter((row, j) => {
+        if (merged.has(row) || kept.some(other => same(other, row))) return false;
+        return !theirs.has(j) || !same(row, before[theirs.get(j)]);
+    });
     return [...kept, ...added];
 };
 
