@@ -88,6 +88,27 @@ try {
     await page.getByRole('button', { name: /(25:00|24:\d\d)/ }).click();
     await page.getByRole('button', { name: 'Focus 25 min' }).waitFor();
   });
+  await step('the editor keeps its quest when another becomes current; deleting a focused quest stops its timer', async () => {
+    await page.getByRole('button', { name: 'Focus 25 min' }).click();
+    await page.getByRole('button', { name: 'Edit quest' }).click();
+    const quest = { ...base('b1'), title: 'Quest B', status: 'active', rank: -99, tabs: [], steps: [], note: '', doneAt: null, resumes: [] };
+    await page.evaluate((q) => chrome.storage.local.set({ 'quest:b1': q }), quest);
+    await page.getByText('Quest B').first().waitFor();
+    await page.getByRole('dialog').getByLabel('Notes').fill('for the report');
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    const all = Object.values(await stored(page));
+    assert.equal(all.find((x) => x.title === 'Write the report').note, 'for the report');
+    assert.equal(all.find((x) => x.id === 'b1').note, '');
+    await page.getByRole('button', { name: 'Write the report' }).click();
+    await page.getByRole('button', { name: 'Edit quest' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await until('timer gone', async () => !(await stored(page)).focus);
+    await page.getByRole('button', { name: 'Undo' }).last().click();
+    await page.getByText('Write the report').first().waitFor();
+    await page.evaluate(() => chrome.storage.local.remove('quest:b1'));
+    assert.equal(await page.getByRole('button', { name: 'Library' }).count(), 1, 'the page was drawn more than once');
+  });
   await step('a fourth quest says which one it moved to waiting', async () => {
     const quest = (id, rank) => ({ ...base(id), title: `Older ${id}`, status: 'active', rank, tabs: [], steps: [], note: '', doneAt: null, resumes: [] });
     await page.evaluate((x) => chrome.storage.local.set(x), { 'quest:p1': quest('p1', 50), 'quest:p2': quest('p2', 60) });
@@ -119,6 +140,9 @@ try {
     await page.keyboard.press('Enter');
     await lib.getByRole('button', { name: 'Fix the tap', exact: true }).waitFor();
     await lib.getByRole('button', { name: /^Home/ }).hover();
+    await lib.getByRole('button', { name: 'Delete Home' }).click();
+    await lib.getByRole('button', { name: 'Undo' }).click();
+    await lib.getByRole('button', { name: /^Home\s*1/ }).hover();
     await lib.getByRole('button', { name: 'Delete Home' }).click();
     await lib.getByRole('button', { name: /^Inbox/ }).click();
     await lib.getByRole('button', { name: 'Fix the tap', exact: true }).waitFor();

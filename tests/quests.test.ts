@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as M from '../src/features/quests/model';
-import { addTask, deleteList, dueGroups, editTask, nextReminder, ringing, toggleTask } from '../src/features/library/tasks';
+import { addTask, deleteList, dueGroups, editTask, nextReminder, restoreList, ringing, toggleTask } from '../src/features/library/tasks';
 import { makeBackup, readBackup, restoreBackup } from '../src/storage/backup';
 import { memoryArea } from '../src/storage/area';
 import { Db, type Lock } from '../src/storage/db';
@@ -99,6 +99,21 @@ describe('storage', () => {
     const stored = [step('a'), step('b', true), step('theirs')];
     expect(M.mergeSteps(opened, edited, stored)).toEqual([{ ...step('a'), text: 'a2' }, step('b', true), step('mine'), step('theirs')]);
   });
+  it('a task never lands in a list that is gone, and deleting a list can be undone', async () => {
+    const { db } = await setup();
+    const list = { id: 'L', title: 'Work', createdAt: 1, updatedAt: 1 };
+    await db.tx(() => ({ put: { list: [list] } }));
+    await db.tx(addTask('in', { listId: 'L' }));
+    await db.tx(addTask('moved', { listId: 'L' }));
+    const [a, b] = Object.values(db.getState().task);
+    await db.tx(deleteList('L'));
+    await db.tx(editTask(a!.id, { title: 'in!', listId: 'L' }));
+    expect(db.getState().task[a!.id]).toMatchObject({ title: 'in!', listId: null });
+    await db.tx(() => ({ put: { list: [{ ...list, id: 'M' }] } }));
+    await db.tx(editTask(b!.id, { listId: 'M' }));
+    await db.tx(restoreList(list, [a!.id, b!.id]));
+    expect([a, b].map((t) => db.getState().task[t!.id]!.listId)).toEqual(['L', 'M']);
+  });
   it('leaves unreadable records exactly as they are', async () => {
     const bad = { id: 'x', body: 42 };
     const { db, area } = await setup({ 'note:x': bad, 'note:y': { id: 'y', body: 'ok', future: 1 } });
@@ -162,6 +177,23 @@ describe('backup', () => {
     expect(await restoreBackup(b.db, file)).toEqual({ added: 2, unreadable: 0 });
     expect(Object.keys(b.db.getState().task)).toHaveLength(2);
     expect(await restoreBackup(b.db, file)).toEqual({ added: 0, unreadable: 0 });
+  });
+  it('compares when items were edited, not when they were restored', async () => {
+    const at = (title: string, updatedAt: number) => readBackup(JSON.stringify({ app: 'tabquest', format: 2, records: { task: [{ id: 't', title, updatedAt }] } }));
+    const { db } = await setup();
+    await restoreBackup(db, at('old', 10));
+    await restoreBackup(db, at('newer', 20));
+    await restoreBackup(db, at('old', 10));
+    expect(db.getState().task.t).toMatchObject({ title: 'newer', updatedAt: 20 });
+  });
+  it('keeps three quests active, the ones here first', async () => {
+    const other = await setup();
+    for (const title of ['x', 'y', 'z']) await other.db.tx(M.createQuest({ title }));
+    const { db } = await setup();
+    for (const title of ['a', 'b']) await db.tx(M.createQuest({ title }));
+    await restoreBackup(db, makeBackup(other.db.getState()));
+    expect(titles(M.activeQuests(db.getState())).sort()).toEqual(['a', 'b', 'z']);
+    expect(titles(M.waitingQuests(db.getState())).sort()).toEqual(['x', 'y']);
   });
   it('rejects other files', () => {
     for (const bad of ['', '{}', '[]', 'null', '{"app":"tabquest"}']) expect(() => readBackup(bad)).toThrow('not a TabQuest backup');

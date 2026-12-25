@@ -99,6 +99,8 @@ try {
     await page.getByLabel('Save to').selectOption({ label: 'A new quest' });
     await page.getByLabel('What are you trying to finish?').fill('Read both pages');
     await shot(page, 'park');
+    // It moves on while the form is open: the new address must be the one that is saved.
+    await b.goto(`${t.site()}/three`);
     await Promise.all([a.waitForEvent('close'), b.waitForEvent('close'), page.getByRole('button', { name: 'Save and close 2 tabs' }).click()]);
     await page.getByText('Saved. Your tabs').waitFor();
     await shot(page, 'home');
@@ -107,11 +109,11 @@ try {
     await page.waitForURL(`${t.site()}/one`);
     await opened;
     const urls = await t.worker.evaluate(async () => (await chrome.tabs.query({})).map((t) => t.pendingUrl || t.url));
-    assert.ok(urls.includes(`${t.site()}/two`), urls.join());
+    assert.ok(urls.includes(`${t.site()}/three`), urls.join());
     const again = await open();
     await again.getByRole('button', { name: 'Resume 2 tabs' }).click();
     await again.waitForTimeout(500);
-    const count = await t.worker.evaluate(async () => (await chrome.tabs.query({})).filter((t) => /\/(one|two)$/.test(t.pendingUrl || t.url)).length);
+    const count = await t.worker.evaluate(async () => (await chrome.tabs.query({})).filter((t) => /\/(one|three)$/.test(t.pendingUrl || t.url)).length);
     assert.equal(count, 2, 'resuming again opened the same pages twice');
     await again.close();
     await page.bringToFront();
@@ -178,6 +180,14 @@ try {
     await page.getByText('Night', { exact: true }).click();
     await page.waitForFunction(() => document.documentElement.dataset.scene === 'night');
     await shot(page, 'settings');
+    const name = page.getByLabel('Name', { exact: true });
+    await page.evaluate(async () => chrome.storage.local.set({ settings: { ...(await chrome.storage.local.get('settings')).settings, name: 'Changed elsewhere' } }));
+    await page.waitForFunction(() => [...document.querySelectorAll('dialog input')].some((x) => x.value === 'Changed elsewhere'));
+    await name.focus();
+    await name.blur();
+    assert.equal((await stored(page)).settings.name, 'Changed elsewhere');
+    await name.fill('Asha');
+    await name.blur();
     const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download backup' }).click()]);
     const saved = path.join(work, 'backup.json');
     await file.saveAs(saved);

@@ -1,5 +1,5 @@
 import { stamp, type Change, type State } from '../../storage/db';
-import type { Task } from '../../storage/schema';
+import type { Collection, List, Task } from '../../storage/schema';
 
 /** A bare date means any time that day; a date with a time is exact. Both are local time. */
 export const dueTime = (due: string): number =>
@@ -47,7 +47,10 @@ export const editTask =
     const t = s.task[id];
     if (!t) return null;
     const moved = 'due' in edit && edit.due !== t.due;
-    return { put: { task: [{ ...t, ...edit, ...(moved ? { reminded: false } : {}) }] } };
+    const next = { ...t, ...edit, ...(moved ? { reminded: false } : {}) };
+    // The list may have been deleted in another tab while the task was being edited.
+    if (next.listId && !s.list[next.listId]) next.listId = null;
+    return { put: { task: [next] } };
   };
 
 export const toggleTask = (id: string) => (s: State): Change | null =>
@@ -67,4 +70,12 @@ export const deleteList = (id: string) => (s: State): Change => ({
 export const deleteCollection = (id: string) => (s: State): Change => ({
   remove: { collection: [id] },
   put: { link: Object.values(s.link).filter((l) => l.collectionId === id).map((l) => ({ ...l, collectionId: null })) },
+});
+
+/** Undo for the two above. Things moved elsewhere since then stay where they are. */
+export const restoreList = (list: List, ids: string[]) => (s: State): Change => ({
+  put: { list: [list], task: ids.flatMap((id) => (s.task[id]?.listId === null ? [{ ...s.task[id], listId: list.id }] : [])) },
+});
+export const restoreCollection = (collection: Collection, ids: string[]) => (s: State): Change => ({
+  put: { collection: [collection], link: ids.flatMap((id) => (s.link[id]?.collectionId === null ? [{ ...s.link[id], collectionId: collection.id }] : [])) },
 });

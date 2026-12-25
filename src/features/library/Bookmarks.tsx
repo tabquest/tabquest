@@ -7,7 +7,7 @@ import type { Link } from '../../storage/schema';
 import { Button, Dialog, Empty, Field, IconButton, Inline, Input, Select, SiteIcon } from '../../ui/kit';
 import { act, removeWithUndo, say } from '../../ui/toast';
 import { Groups } from './Groups';
-import { deleteCollection } from './tasks';
+import { deleteCollection, restoreCollection } from './tasks';
 
 const splitTags = (t: string) => t.split(',').map((x) => x.trim()).filter(Boolean);
 
@@ -40,6 +40,7 @@ export const Bookmarks = () => {
         selected={group}
         onSelect={setGroup}
         onDelete={deleteCollection}
+        onRestore={restoreCollection}
       />
       <div>
         <div className="mb-4 flex gap-2">
@@ -91,8 +92,11 @@ const LinkEditor = ({ link, group, onClose }: { link: Link | null; group: string
   const save = () => {
     const good = toWebUrl(url);
     if (!good) return say('That is not a web address.');
-    const edit = { url: good, title: title.trim() || hostOf(good), tags: splitTags(tags), collectionId };
-    void act((x) => ({ put: { link: [link ? { ...link, ...x.link[link.id], ...edit } : { ...stamp(), pinned: false, ...edit }] } })).then((ok) => ok && onClose());
+    void act((x) => {
+      // The collection may have been deleted in another tab.
+      const edit = { url: good, title: title.trim() || hostOf(good), tags: splitTags(tags), collectionId: collectionId && x.collection[collectionId] ? collectionId : null };
+      return { put: { link: [link ? { ...link, ...x.link[link.id], ...edit } : { ...stamp(), pinned: false, ...edit }] } };
+    }).then((ok) => ok && onClose());
   };
   return (
     <Dialog title={link ? 'Edit bookmark' : 'Add bookmark'} onClose={onClose}>

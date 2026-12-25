@@ -6,7 +6,7 @@ import { addTask, dueTime, hasClock, toggleTask } from '../library/tasks';
 import { parseWhen } from '../library/when';
 import * as M from '../quests/model';
 
-const finished = (quest: Quest) => say(`Summit reached: ${quest.title}`, () => void act(M.editQuest(quest.id, () => quest)));
+const finished = (quest: Quest) => say(`Summit reached: ${quest.title}`, () => void act(M.editQuest(quest.id, (q) => (q.status === 'done' ? { status: quest.status, doneAt: null } : {}))));
 
 export const finish = async (quest: Quest): Promise<boolean> => {
   const ok = await act(M.finishQuest(quest.id));

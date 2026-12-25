@@ -33,12 +33,19 @@ export interface ParkRequest {
 
 /** Saves first. Tabs are closed only after the save has succeeded. */
 export const park = async (db: Db, { questId, title, step, tabs }: ParkRequest): Promise<Change> => {
-  const saved = tabs.map(({ url, title: t }) => ({ url, title: t }));
+  // A tab may have moved on while the form was open. Save where it is now, and close only what is saved.
+  const now = new Map(((await ext?.tabs.query({ currentWindow: true })) ?? []).map((t) => [t.id, t]));
+  const closing = new Set<number>();
+  const saved = tabs.map((t): SavedTab => {
+    const live = now.get(t.id);
+    const url = live?.pendingUrl || live?.url || t.url;
+    if (live && isWebUrl(url)) closing.add(t.id);
+    return url !== t.url && isWebUrl(url) ? { url, title: live?.title || url } : { url: t.url, title: t.title };
+  });
   const change = await db.tx(questId ? parkInto(questId, saved, step) : createQuest({ title, step, tabs: saved }));
   if (!change) throw new Error('That quest no longer exists.');
-  if (!ext || !tabs.length) return change;
+  if (!ext || !closing.size) return change;
   const open = await ext.tabs.query({ currentWindow: true });
-  const closing = new Set(tabs.map((t) => t.id));
   // Closing every tab would close the browser window.
   if (open.every((t) => closing.has(t.id!))) await ext.tabs.create({});
   await ext.tabs.remove([...closing]);

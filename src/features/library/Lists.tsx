@@ -8,7 +8,7 @@ import { useNow } from '../../ui/useNow';
 import { complete, quickTask } from '../home/actions';
 import { createQuest } from '../quests/model';
 import { Groups } from './Groups';
-import { addTask, deleteList, dueGroups, dueTime, editTask, hasClock } from './tasks';
+import { addTask, deleteList, dueGroups, dueTime, editTask, hasClock, restoreList } from './tasks';
 
 const showDue = (due: string) =>
   new Date(dueTime(due)).toLocaleString([], { month: 'short', day: 'numeric', ...(hasClock(due) ? { hour: 'numeric', minute: '2-digit' } : {}) });
@@ -55,6 +55,7 @@ export const Lists = ({ openId }: { openId: string }) => {
         selected={group}
         onSelect={setGroup}
         onDelete={deleteList}
+        onRestore={restoreList}
       />
       <div>
         {canAdd && (

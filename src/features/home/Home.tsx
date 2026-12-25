@@ -26,7 +26,7 @@ import { Trail } from './Trail';
 const Library = lazy(() => import('../library/Library').then((m) => ({ default: m.Library })));
 const Settings = lazy(() => import('../settings/Settings').then((m) => ({ default: m.Settings })));
 
-type Panel = { is: 'library'; tab: LibraryTab; id: string } | { is: 'settings' } | { is: 'park'; tabs: OpenTab[] } | { is: 'explain' } | { is: 'new' } | { is: 'edit' };
+type Panel = { is: 'library'; tab: LibraryTab; id: string } | { is: 'settings' } | { is: 'park'; tabs: OpenTab[] } | { is: 'explain' } | { is: 'new' } | { is: 'edit'; id: string };
 
 const setHideStart = (s: State): Change => ({ settings: { ...s.settings, hideStart: true } });
 
@@ -70,6 +70,8 @@ export const Home = ({ problem }: { problem: Error | null }) => {
   const [current] = activeQuests(s);
   const openLibrary = (tab: LibraryTab, id = '') => setPanel({ is: 'library', tab, id });
   const close = () => setPanel(null);
+  // By id: another tab can change which quest is current while this one is being edited.
+  const editing = panel?.is === 'edit' ? s.quest[panel.id] : undefined;
   const started = Object.keys(s.quest).length > 0;
   // Someone who said "Not now" gets a plain search page.
   const plain = !current && settings.hideStart;
@@ -126,7 +128,7 @@ export const Home = ({ problem }: { problem: Error | null }) => {
         <main className="grid flex-1 content-center items-start gap-x-12 gap-y-6 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <div className={started ? 'md:col-span-2 lg:col-span-1' : 'md:col-span-2'}>
             {current ? (
-              <QuestHero key={current.id} quest={current} onEdit={() => setPanel({ is: 'edit' })} onSaveTabs={() => void attempt(startPark())} />
+              <QuestHero key={current.id} quest={current} onEdit={() => setPanel({ is: 'edit', id: current.id })} onSaveTabs={() => void attempt(startPark())} />
             ) : plain ? (
               <>
                 <h1 className="sr-only">New tab</h1>
@@ -143,7 +145,7 @@ export const Home = ({ problem }: { problem: Error | null }) => {
           <Today inputRef={taskRef} onOpenLists={(group) => openLibrary('lists', group)} />
         </main>
       </div>
-      <Trail key={current?.id} quest={current} onMore={() => setPanel({ is: 'edit' })}>
+      <Trail key={current?.id} quest={current} onMore={() => current && setPanel({ is: 'edit', id: current.id })}>
         <div className="mx-auto grid max-w-[1400px] grid-cols-[1fr_auto_1fr] items-end gap-4">
           <button type="button" onClick={() => openLibrary('bookmarks')} className="flex min-h-11 items-center gap-2 -ml-3 justify-self-start rounded-lg px-3 font-semibold hover:bg-white/10">
             Library
@@ -159,7 +161,7 @@ export const Home = ({ problem }: { problem: Error | null }) => {
           </div>
         </div>
       </Trail>
-      {panel?.is === 'edit' && current && <QuestEditor quest={current} onClose={close} />}
+      {editing && <QuestEditor key={`edit-${editing.id}`} quest={editing} onClose={close} />}
       <Suspense>
         {panel?.is === 'library' && <Library start={panel.tab} focusId={panel.id} onClose={close} />}
         {panel?.is === 'settings' && <Settings onClose={close} />}

@@ -1,4 +1,5 @@
-import { KINDS, parseRecord, parseSettings, type Kind, type Records } from './schema';
+import { MAX_ACTIVE } from '../features/quests/model';
+import { KINDS, parseRecord, parseSettings, type Kind, type Quest, type Records } from './schema';
 import type { Change, Db, State } from './db';
 
 export interface Backup {
@@ -30,6 +31,13 @@ export const readBackup = (text: string): Backup => {
   return data as Backup;
 };
 
+/** Restored quests take the free active places. The rest wait. */
+const withinLimit = (s: State, restored: Quest[]): Quest[] => {
+  const ids = new Set(restored.map((q) => q.id));
+  let free = MAX_ACTIVE - Object.values(s.quest).filter((q) => q.status === 'active' && !ids.has(q.id)).length;
+  return [...restored].sort((a, b) => a.rank - b.rank).map((q) => (q.status === 'active' && free-- <= 0 ? { ...q, status: 'waiting' } : q));
+};
+
 /** Adds what is missing and keeps whichever copy of an item is newer. Never removes anything. */
 export const restoreBackup = async (db: Db, backup: Backup): Promise<{ added: number; unreadable: number }> => {
   let added = 0;
@@ -53,7 +61,8 @@ export const restoreBackup = async (db: Db, backup: Backup): Promise<{ added: nu
         return [record];
       });
     }
-    const change: Change = { put: put as Change['put'] };
+    put.quest = withinLimit(s, put.quest as Quest[]);
+    const change: Change = { put: put as Change['put'], keepTimes: true };
     if (backup.settings) change.settings = { ...parseSettings(backup.settings), photo: s.settings.photo };
     return change;
   });

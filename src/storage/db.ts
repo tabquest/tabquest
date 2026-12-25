@@ -27,6 +27,8 @@ export interface Change {
   settings?: Settings;
   focus?: Focus | null;
   meta?: Meta;
+  /** For a restore: records keep the time they were last edited, not the time they were restored. */
+  keepTimes?: boolean;
 }
 export type Lock = <T>(work: () => Promise<T>) => Promise<T>;
 
@@ -94,7 +96,7 @@ export class Db {
         for (const record of change.put?.[kind] ?? []) {
           const key = keyOf(kind, record.id);
           if (fresh.unreadable.includes(key)) throw new Error(`Refusing to overwrite unreadable ${key}`);
-          set[key] = { ...record, updatedAt: Date.now() };
+          set[key] = change.keepTimes ? record : { ...record, updatedAt: Date.now() };
         }
         for (const id of change.remove?.[kind] ?? []) gone.push(keyOf(kind, id));
       }

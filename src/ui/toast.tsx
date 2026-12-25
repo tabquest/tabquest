@@ -39,7 +39,8 @@ export const act = (decide: (s: State) => Change | null, done?: string): Promise
 
 /** Deletes at once and offers Undo, instead of asking "are you sure?" every time. */
 export const removeWithUndo = async <K extends Kind>(kind: K, record: Records[K], name: string): Promise<void> => {
-  const ok = await act(() => ({ remove: { [kind]: [record.id] } }));
+  // A focus timer must not outlive its quest.
+  const ok = await act((s) => ({ remove: { [kind]: [record.id] }, ...(s.focus?.questId === record.id ? { focus: null } : {}) }));
   if (ok) say(`Deleted ${name}`, () => void act(() => ({ put: { [kind]: [record] } }) as Change));
 };
 

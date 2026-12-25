@@ -26,11 +26,13 @@ const COLOURS: [Accent, string, string][] = [
   ['orange', 'Orange', '#f97316'],
 ];
 
-/** Saves when you leave the field, so there is no Save button to forget. */
-const SavedInput = ({ id, value, onSave, ...p }: { id?: string; value: string; onSave: (v: string) => void } & Omit<React.ComponentProps<'input'>, 'onChange'>) => {
-  const [text, setText] = useState(value);
-  const save = () => text.trim() !== value && onSave(text.trim());
-  return <Input {...p} id={id} value={text} onChange={(e) => setText(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} />;
+/** Saves when you leave the field, so there is no Save button to forget. Shows the saved value until you type. */
+const SavedInput = ({ id, value, onSave, ...p }: { id?: string; value: string; onSave: (v: string) => Promise<boolean> } & Omit<React.ComponentProps<'input'>, 'onChange'>) => {
+  const [typed, setTyped] = useState<string | null>(null);
+  const save = async () => {
+    if (typed !== null && (typed.trim() === value || (await onSave(typed.trim())))) setTyped(null);
+  };
+  return <Input {...p} id={id} value={typed ?? value} onChange={(e) => setTyped(e.target.value)} onBlur={() => void save()} onKeyDown={(e) => e.key === 'Enter' && void save()} />;
 };
 
 const STORE = {
@@ -113,7 +115,7 @@ export const Settings = ({ onClose }: { onClose: () => void }) => {
         <Toggle label="Icons for every site" hint="Popular sites have one already. This asks Google for the rest, so Google sees those site names. Never done for tabs in a quest." on={s.siteIcons} onChange={(siteIcons) => void set({ siteIcons })} />
         <div className="mt-2 grid gap-4">
           <Field label="Weather city" hint="Leave empty for no weather. Only the city name is sent.">
-            {(id) => <SavedInput id={id} value={s.city} placeholder="Chennai" onSave={(city) => void set({ city })} />}
+            {(id) => <SavedInput id={id} value={s.city} placeholder="Chennai" onSave={(city) => set({ city })} />}
           </Field>
           {__BROWSER__ !== 'chrome' && (
             <Field label="Search engine">
@@ -131,13 +133,13 @@ export const Settings = ({ onClose }: { onClose: () => void }) => {
       <Section title="My links">
         <Toggle label="Show on the page" on={s.showProfile} onChange={(showProfile) => void set({ showProfile })} />
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          <Field label="Name">{(id) => <SavedInput id={id} value={s.name} onSave={(name) => void set({ name })} />}</Field>
-          <Field label="Role">{(id) => <SavedInput id={id} value={s.profile.role} onSave={(role) => void set({ profile: { ...s.profile, role } })} />}</Field>
-          <Field label="Website">{(id) => <SavedInput id={id} value={s.profile.site} onSave={(site) => void set({ profile: { ...s.profile, site } })} />}</Field>
+          <Field label="Name">{(id) => <SavedInput id={id} value={s.name} onSave={(name) => set({ name })} />}</Field>
+          <Field label="Role">{(id) => <SavedInput id={id} value={s.profile.role} onSave={(role) => set({ profile: { ...s.profile, role } })} />}</Field>
+          <Field label="Website">{(id) => <SavedInput id={id} value={s.profile.site} onSave={(site) => set({ profile: { ...s.profile, site } })} />}</Field>
           {SOCIALS.map((k) => (
             <Field key={k} label={SOCIAL_NAMES[k]}>
               {(id) => (
-                <SavedInput id={id} value={s.profile.socials[k] ?? ''} onSave={(url) => void set({ profile: { ...s.profile, socials: { ...s.profile.socials, [k]: url } } })} />
+                <SavedInput id={id} value={s.profile.socials[k] ?? ''} onSave={(url) => set({ profile: { ...s.profile, socials: { ...s.profile.socials, [k]: url } } })} />
               )}
             </Field>
           ))}

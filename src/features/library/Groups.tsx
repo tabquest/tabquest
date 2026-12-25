@@ -22,6 +22,7 @@ export const Groups = ({
   selected,
   onSelect,
   onDelete,
+  onRestore,
 }: {
   kind: 'collection' | 'list';
   noun: string;
@@ -31,6 +32,7 @@ export const Groups = ({
   selected: string;
   onSelect: (id: string) => void;
   onDelete: (id: string) => (s: State) => Change;
+  onRestore: (group: Collection, ids: string[]) => (s: State) => Change;
 }) => {
   const [adding, setAdding] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
@@ -44,7 +46,13 @@ export const Groups = ({
       void act((s) => (s[kind][g.id] ? { put: { [kind]: [{ ...s[kind][g.id]!, title: name.trim() }] } } : null));
   };
   const remove = async (g: Collection) => {
-    if (await act(onDelete(g.id))) say(`Deleted ${g.title}. Nothing inside it was deleted.`);
+    let inside: string[] = [];
+    const ok = await act((s) => {
+      const change = onDelete(g.id)(s);
+      inside = (change.put?.task ?? change.put?.link ?? []).map((x) => x.id);
+      return change;
+    });
+    if (ok) say(`Deleted ${g.title}. Nothing inside it was deleted.`, () => void act(onRestore(g, inside)));
     if (selected === g.id) onSelect(special[0]!.id);
   };
 
