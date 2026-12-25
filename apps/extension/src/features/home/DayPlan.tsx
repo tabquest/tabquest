@@ -5,6 +5,7 @@ import { type RefObject, type SubmitEvent, useState } from 'react';
 import { applyChange } from '@/actions/applyChange';
 import { addTypedTask } from '@/actions/taskActions';
 import { isThisWeek, nameDay, toLocalDate } from '@/domain/dates';
+import { shownListId } from '@/domain/groups';
 import { dueDays, dueTasks, openTasks, tasksDueOn } from '@/domain/tasks';
 import { markFeaturesSeen } from '@/domain/tour';
 import { useAppState } from '@/storage/useAppState';
@@ -36,7 +37,7 @@ export const DayPlan = ({ inputRef, onOpenLists }: DayPlanProps) => {
   const isToday = day === today;
   const { overdue, today: dueToday } = dueTasks(state, now);
   const inbox = openTasks(state)
-    .filter((task) => task.listId === null && !task.due)
+    .filter((task) => shownListId(state, task) === null && !task.due)
     .sort((a, b) => b.createdAt - a.createdAt);
   const tasks = isToday ? [...overdue, ...dueToday, ...inbox] : tasksDueOn(state, day);
   const overdueTasks = new Set(overdue);

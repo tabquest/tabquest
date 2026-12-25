@@ -16,9 +16,10 @@ export type LinkFields = Pick<Link, 'url' | 'title' | 'tags' | 'collectionId'>;
 export const saveLink =
   (existing: Link | null, fields: LinkFields): Decide =>
   (state) => {
-    // The collection may have been deleted in another tab.
-    const collectionId =
-      fields.collectionId && state.collection[fields.collectionId] ? fields.collectionId : null;
+    const wanted = fields.collectionId;
+    const stored = existing && state.link[existing.id]?.collectionId;
+    // The collection may have been deleted in another tab. One that is damaged is kept, in case it comes back.
+    const collectionId = wanted && (wanted === stored || state.collection[wanted]) ? wanted : null;
     const link = existing
       ? { ...existing, ...state.link[existing.id] }
       : { ...newRecordBase(), pinned: false };

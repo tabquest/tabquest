@@ -3,7 +3,7 @@ import { Input } from '@tabquest/ui/input';
 import { type SubmitEvent, useState } from 'react';
 import { addTypedTask, deleteTasksWithUndo } from '@/actions/taskActions';
 import { nameDay, toLocalDate } from '@/domain/dates';
-import { deleteList, restoreList } from '@/domain/groups';
+import { deleteList, restoreList, shownListId } from '@/domain/groups';
 import { dueTasks, tasksDueOn } from '@/domain/tasks';
 import type { Task } from '@/storage/records';
 import { useAppState } from '@/storage/useAppState';
@@ -60,7 +60,7 @@ export const ListsTab = ({ openId }: { openId: string }) => {
   const tasks = Object.values(state.task);
   const open = tasks.filter((task) => task.doneAt === null).sort(newestFirst);
   const done = tasks.filter((task) => task.doneAt !== null).sort(lastDoneFirst);
-  const inList = (listId: string | null) => open.filter((task) => task.listId === listId);
+  const inList = (listId: string | null) => open.filter((task) => shownListId(state, task) === listId);
   const builtIn: Record<string, Task[]> = { inbox: inList(null), overdue, today, done };
   if (day) builtIn[day] = tasksDueOn(state, day);
   const shown = builtIn[groupId] ?? inList(groupId);

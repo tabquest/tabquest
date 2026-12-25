@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { deleteList, restoreList } from '@/domain/groups';
+import { makeBackup } from '@/domain/backup';
+import { deleteList, restoreList, shownCollectionId, shownListId } from '@/domain/groups';
+import { saveLink } from '@/domain/library';
 import { addTask, editTask } from '@/domain/tasks';
 import { openTestDatabase } from '../support/testDatabase';
 
@@ -18,6 +20,26 @@ describe('lists', () => {
     await db.update(editTask(b!.id, { listId: 'M' }));
     await db.update(restoreList(list, [a!.id, b!.id]));
     expect([a, b].map((t) => db.getState().task[t!.id]!.listId)).toEqual(['L', 'M']);
+  });
+  it('items of a damaged group are shown without one, and still know it after an edit or a backup', async () => {
+    const base = { createdAt: 1, updatedAt: 1 };
+    const { db } = await openTestDatabase({
+      'list:l': { id: 'l', title: 7 },
+      'task:t': { id: 't', title: 'Lost?', listId: 'l', ...base },
+      'link:k': { id: 'k', url: 'https://a.example', collectionId: 'c', ...base },
+    });
+    const task = () => db.getState().task.t!;
+    const link = () => db.getState().link.k!;
+    expect(shownListId(db.getState(), task())).toBeNull();
+    expect(shownCollectionId(db.getState(), link())).toBeNull();
+    await db.update(editTask('t', { title: 'Found', listId: 'l', doneAt: 5 }));
+    const { url, tags, collectionId } = link();
+    await db.update(saveLink(link(), { url, tags, collectionId, title: 'A' }));
+    expect(task()).toMatchObject({ title: 'Found', listId: 'l' });
+    expect(link()).toMatchObject({ title: 'A', collectionId: 'c' });
+    expect(JSON.stringify(makeBackup(db.getState()))).toMatch(
+      /"listId":"l".*"collectionId":"c"|"collectionId":"c".*"listId":"l"/,
+    );
   });
   it('deleting a list keeps its tasks in the Inbox', async () => {
     const { db } = await openTestDatabase({ 'list:L': { id: 'L', title: 'Work' } });

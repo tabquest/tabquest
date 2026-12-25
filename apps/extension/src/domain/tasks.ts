@@ -92,7 +92,8 @@ export const editTask =
     const next = { ...task, ...edit };
     if (next.due !== task.due) next.reminded = false;
     // The list may have been deleted in another tab while the task was being edited.
-    if (next.listId && !state.list[next.listId]) next.listId = null;
+    // A task that already points to a damaged list keeps it, in case the list comes back.
+    if (next.listId !== task.listId && next.listId && !state.list[next.listId]) next.listId = null;
     return { put: { task: [next] } };
   };
 

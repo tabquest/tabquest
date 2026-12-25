@@ -48,17 +48,6 @@ const emptyTables = (): RecordTables => ({
   dock: {},
 });
 
-/**
- * An item whose list or collection is gone or damaged is shown without one. Otherwise no screen would show it.
- * Only in memory: on disk it still knows its list, in case that comes back from a backup.
- */
-const showItemsWithoutGroup = ({ task, list, link, collection }: RecordTables): void => {
-  for (const item of Object.values(task))
-    if (item.listId && !list[item.listId]) task[item.id] = { ...item, listId: null };
-  for (const item of Object.values(link))
-    if (item.collectionId && !collection[item.collectionId]) link[item.id] = { ...item, collectionId: null };
-};
-
 const readState = (items: StoredItems): AppState => {
   const state: AppState = {
     ...emptyTables(),
@@ -76,7 +65,6 @@ const readState = (items: StoredItems): AppState => {
     const parsed = parseRecordKey(key);
     if (parsed && !readRecord(parsed.kind, parsed.id, value)) state.unreadable.push(key);
   }
-  showItemsWithoutGroup(state);
   return state;
 };
 

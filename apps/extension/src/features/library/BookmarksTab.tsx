@@ -4,8 +4,9 @@ import { cn } from '@tabquest/ui/lib/cn';
 import { Grid2x2, List as ListIcon } from 'lucide-react';
 import { useState } from 'react';
 import { updateSettings } from '@/actions/applyChange';
-import { deleteCollection, restoreCollection } from '@/domain/groups';
+import { deleteCollection, restoreCollection, shownCollectionId } from '@/domain/groups';
 import { containsText } from '@/domain/textSearch';
+import type { AppState } from '@/storage/database';
 import type { Link } from '@/storage/records';
 import { useAppState } from '@/storage/useAppState';
 import { EmptyState } from '@/ui/EmptyState';
@@ -13,30 +14,33 @@ import { BookmarkEditor } from './BookmarkEditor';
 import { BookmarkItem } from './BookmarkItem';
 import { GroupSidebar } from './GroupSidebar';
 
-const isInGroup = (link: Link, groupId: string): boolean => {
+const isInGroup = (state: AppState, link: Link, groupId: string): boolean => {
   switch (groupId) {
     case 'all':
       return true;
     case 'pinned':
       return link.pinned;
     case 'none':
-      return link.collectionId === null;
+      return shownCollectionId(state, link) === null;
     default:
-      return link.collectionId === groupId;
+      return shownCollectionId(state, link) === groupId;
   }
 };
 
 export const BookmarksTab = () => {
-  const { link: linksById, collection: collections, settings } = useAppState();
+  const state = useAppState();
+  const { link: linksById, collection: collections, settings } = state;
   const [groupId, setGroupId] = useState('all');
   const [filter, setFilter] = useState('');
   const [editing, setEditing] = useState<Link | 'new' | null>(null);
 
   const links = Object.values(linksById).sort((a, b) => b.createdAt - a.createdAt);
-  const countIn = (id: string) => links.filter((link) => isInGroup(link, id)).length;
+  const countIn = (id: string) => links.filter((link) => isInGroup(state, link, id)).length;
   // Typing searches everything, whatever collection is open.
   const shown = links.filter((link) =>
-    filter.trim() ? containsText(filter, [link.title, link.url, ...link.tags]) : isInGroup(link, groupId),
+    filter.trim()
+      ? containsText(filter, [link.title, link.url, ...link.tags])
+      : isInGroup(state, link, groupId),
   );
   const isGrid = settings.linkView === 'grid';
   return (

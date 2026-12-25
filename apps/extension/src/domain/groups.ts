@@ -1,5 +1,5 @@
-import type { Change, Decide } from '@/storage/database';
-import type { Collection, List } from '@/storage/records';
+import type { AppState, Change, Decide } from '@/storage/database';
+import type { Collection, Link, List, Task } from '@/storage/records';
 
 /*
  * Lists hold tasks, collections hold bookmarks. Deleting one never deletes what is inside:
@@ -8,6 +8,17 @@ import type { Collection, List } from '@/storage/records';
  */
 
 export type GroupKind = 'list' | 'collection';
+
+/**
+ * The list to show a task in; null is the Inbox. A task whose list is damaged or missing goes there too,
+ * or no screen would show it. The task itself keeps its `listId`, in case the list comes back.
+ */
+export const shownListId = (state: AppState, { listId }: Task): string | null =>
+  listId && state.list[listId] ? listId : null;
+
+/** The same for bookmarks; null is Unsorted. */
+export const shownCollectionId = (state: AppState, { collectionId }: Link): string | null =>
+  collectionId && state.collection[collectionId] ? collectionId : null;
 
 export const deleteList =
   (id: string): Decide =>

@@ -457,6 +457,16 @@ test('an unreadable record is reported and never overwritten', async () => {
   assert.equal((await readStorage(page))['quest:bad'], 42);
 });
 
+test('a task in an unreadable list shows in the Inbox and keeps its list when ticked off', async () => {
+  const task = { id: 'kept', title: 'Still here', listId: 'broken', createdAt: 1, updatedAt: 1 };
+  await writeStorage(page, { 'list:broken': 42, 'task:kept': task });
+  await page.reload(); // closes Settings
+  await page.getByRole('checkbox', { name: 'Still here' }).click();
+  await expect
+    .poll(async () => (await readStorage(page))['task:kept'])
+    .toMatchObject({ listId: 'broken', doneAt: expect.any(Number) });
+});
+
 test('no errors on any page', async () => {
   assert.deepEqual(browser.errors, []);
 });
