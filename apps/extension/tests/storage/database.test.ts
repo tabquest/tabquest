@@ -32,6 +32,19 @@ describe('storage', () => {
     expect(area.items['note:x']).toEqual(bad);
     expect(area.items['note:y']).toMatchObject({ body: 'edited', future: 1 });
   });
+  it('shows items of a damaged or missing group without one, and brings them back with it', async () => {
+    const base = { createdAt: 1, updatedAt: 1 };
+    const { db, area } = await openTestDatabase({
+      'list:l': { id: 'l', title: 7 },
+      'task:t': { id: 't', title: 'Lost?', listId: 'l', ...base },
+      'link:k': { id: 'k', url: 'https://a.example', collectionId: 'gone', ...base },
+    });
+    expect(db.getState().task.t?.listId).toBeNull();
+    expect(db.getState().link.k?.collectionId).toBeNull();
+    await area.set({ 'list:l': { id: 'l', title: 'Work', ...base } });
+    await db.load();
+    expect(db.getState().task.t?.listId).toBe('l');
+  });
   it('writes nothing when the read fails', async () => {
     const { db, area } = await openTestDatabase();
     let writes = 0;

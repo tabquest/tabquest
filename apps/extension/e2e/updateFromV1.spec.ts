@@ -370,6 +370,7 @@ test('a move that fails is never taken for a new install, and the next tab finis
 });
 
 test('nearly full 1.x storage moves completely', async () => {
+  test.setTimeout(60_000);
   const heavy = new ExtensionBrowser();
   try {
     installVersion1(heavy.extensionDir);
@@ -397,10 +398,13 @@ test('nearly full 1.x storage moves completely', async () => {
     });
     const before = await readV1Storage(old);
     assert.ok(before.length > 3_500_000, 'the browser allows about 5 million characters');
+    // Chrome writes this much to disk a few seconds later. Closing sooner loses it, whatever is installed.
+    await old.waitForTimeout(7000);
     await heavy.close();
     heavy.installBuild();
     await heavy.launch();
     const updated = await heavy.openPage();
+    assert.equal((await readV1Storage(updated)).length, before.length, 'the browser kept the 1.x storage');
     await updated.getByText('with all your data').waitFor({ timeout: 20_000 });
     const keys = Object.keys(await readStorage(updated));
     const count = (kind: string) => keys.filter((key) => key.startsWith(`${kind}:`)).length;
