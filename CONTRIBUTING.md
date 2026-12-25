@@ -5,8 +5,8 @@ We welcome contributions from the open-source community! Whether you want to fix
 ## Development Setup
 
 ### Prerequisites
-- Node.js >= 18
-- [pnpm](https://pnpm.io/installation) >= 9
+- Node.js >= 22.18
+- [pnpm](https://pnpm.io/installation) >= 10
 
 ### Getting Started
 
@@ -27,12 +27,14 @@ We welcome contributions from the open-source community! Whether you want to fix
 
 ### Making Changes
 1. **Create a new branch** for your feature or bugfix: `git checkout -b feature-name`
-2. **Make your changes** and commit them with descriptive messages.
-3. **Push to your fork** and submit a **Pull Request** to the `main` branch.
+2. **Make your changes.** [AGENT.md](AGENT.md) explains where code goes and the rules for data and naming.
+3. **Check them** with `pnpm check`, and `pnpm build:chrome && pnpm e2e` if you changed how something works. `pnpm format` fixes formatting for you.
+4. **Commit** with a [Conventional Commits](https://www.conventionalcommits.org) message, such as `fix: keep the list open`. Hooks check the message, the format and the lint rules.
+5. **Push to your fork** and submit a **Pull Request** to the `main` branch.
 
 ### Backend Contributions
 Since this is an open-source project, our backend components are also public. The **Weather API** is hosted on Val Town and can be viewed/contributed to here:
 - [TabQuest Weather API on Val Town](https://www.val.town/x/TabQuest/weatherAPI)
 
-Please ensure your code follows the existing style and that you are not committing any sensitive API keys or personal data.
+Please make sure you are not committing any sensitive API keys or personal data.
 

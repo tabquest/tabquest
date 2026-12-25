@@ -34,10 +34,11 @@ Then load `dist/` as an unpacked extension.
 ## Check
 
 ```bash
-  pnpm check          # types and unit tests
+  pnpm check          # format, lint, types and unit tests
+  pnpm format         # fixes what can be fixed
   pnpm build:chrome && pnpm e2e   # real browser: updates a 1.x install, then a fresh one
 ```
-`pnpm e2e` needs [Playwright](https://playwright.dev) with Chromium installed.
+`pnpm e2e` needs a browser once: `pnpm exec playwright install chromium`.
 
 ## Features
 
@@ -50,7 +51,7 @@ Then load `dist/` as an unpacked extension.
 
 ## Tech Stack
 
-React, TypeScript, Tailwind CSS, Vite and Vitest. See [AGENT.md](AGENT.md) for how it fits together.
+React, TypeScript, Tailwind CSS, Vite, Vitest, Playwright and Biome. See [AGENT.md](AGENT.md) for how it fits together.
 
 ## External services
 
