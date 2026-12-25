@@ -1,18 +1,23 @@
 {
   "name": "tabquest",
   "version": "1.6.0",
-  "description": "TabQuest: an open source new tab that takes you back to what you were doing. Park tabs with a next step, resume them in one click.",
+  "description": "TabQuest: an open source new tab that takes you back to what you were doing. Save tabs with a next step, resume them in one click.",
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build.mjs chrome",
-    "build:chrome": "node scripts/build.mjs chrome",
-    "build:edge": "node scripts/build.mjs edge",
-    "build:firefox": "node scripts/build.mjs firefox",
-    "typecheck": "tsc --noEmit",
+    "build": "pnpm build:chrome",
+    "build:chrome": "node scripts/build.ts chrome",
+    "build:edge": "node scripts/build.ts edge",
+    "build:firefox": "node scripts/build.ts firefox",
+    "lint": "biome check --error-on-warnings",
+    "format": "biome check --write",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm test",
-    "e2e": "node e2e/update.mjs && node e2e/fresh.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "e2e": "playwright test",
     "prepare": "husky"
   },
   "dependencies": {
@@ -23,11 +28,14 @@
     "react-markdown": "^10.1.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@commitlint/cli": "^21.2.3",
     "@commitlint/config-conventional": "^21.2.3",
+    "@playwright/test": "1.63.0",
     "@tailwindcss/typography": "0.5.20",
     "@tailwindcss/vite": "^4.3.3",
     "@types/chrome": "^0.3.10",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
