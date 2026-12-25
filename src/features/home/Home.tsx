@@ -1,17 +1,18 @@
 import { Settings as Gear } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { askPermission, ext } from '../../platform/browser';
 import { useDb } from '../../storage';
+import type { Change, State } from '../../storage/db';
 import { Button, Dialog, Field, Input } from '../../ui/kit';
 import { act, attempt, say, Toasts } from '../../ui/toast';
 import { useNow } from '../../ui/useNow';
-import { Library, type LibraryTab } from '../library/Library';
+import type { LibraryTab } from '../library/Library';
 import { activeQuests, createQuest } from '../quests/model';
 import { QuestEditor } from '../quests/QuestEditor';
 import { ParkForm } from '../quests/ParkForm';
 import { canSeeAllTabs, windowTabs, type OpenTab } from '../quests/tabs';
 import { applyScene } from '../settings/scene';
-import { Settings } from '../settings/Settings';
+import { bringToFront, waitingNote } from './actions';
 import { Backdrop } from './Backdrop';
 import { Dock } from './Dock';
 import { Clock, Profile, Progress, Weather } from './Header';
@@ -21,7 +22,13 @@ import { SearchBox } from './SearchBox';
 import { OtherQuests, Reminders, Today } from './Side';
 import { Trail } from './Trail';
 
+// Not needed for the first paint.
+const Library = lazy(() => import('../library/Library').then((m) => ({ default: m.Library })));
+const Settings = lazy(() => import('../settings/Settings').then((m) => ({ default: m.Settings })));
+
 type Panel = { is: 'library'; tab: LibraryTab; id: string } | { is: 'settings' } | { is: 'park'; tabs: OpenTab[] } | { is: 'explain' } | { is: 'new' } | { is: 'edit' };
+
+const setHideStart = (s: State): Change => ({ settings: { ...s.settings, hideStart: true } });
 
 /** The one question a new person is asked. The answer is their first quest. */
 const Start = ({ first }: { first: boolean }) => {
@@ -31,19 +38,22 @@ const Start = ({ first }: { first: boolean }) => {
     <section>
       <h1 className="mb-2 text-4xl leading-[1.08] font-extrabold text-balance tall:text-5xl">What are you in the middle of?</h1>
       <p className="mb-4 max-w-[52ch] text-lg leading-snug text-soft">
-        {first ? 'It becomes a quest: its tabs and next step wait on every new tab until you reach the flag.' : 'Nothing is open. Start the next one.'}
+        {first ? 'Name it, save its tabs, close them. The next step waits on every new tab, and one click brings the tabs back.' : 'Nothing is open. Start the next one.'}
       </p>
       <form
-        className="grid max-w-2xl items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"
+        className="grid max-w-3xl items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]"
         onSubmit={(e) => {
           e.preventDefault();
-          void act(createQuest({ title, step }));
+          void bringToFront(createQuest({ title, step }));
         }}
       >
         <Field label="Quest">{(id) => <Input id={id} placeholder="Send the client proposal" value={title} onChange={(e) => setTitle(e.target.value)} required />}</Field>
         <Field label="Next step">{(id) => <Input id={id} placeholder="Add the pricing table" value={step} onChange={(e) => setStep(e.target.value)} />}</Field>
         <Button type="submit" look="main">
           Start quest
+        </Button>
+        <Button look="quiet" className="text-soft" onClick={() => void act(setHideStart)}>
+          Not now
         </Button>
       </form>
     </section>
@@ -60,8 +70,12 @@ export const Home = ({ problem }: { problem: Error | null }) => {
   const [current] = activeQuests(s);
   const openLibrary = (tab: LibraryTab, id = '') => setPanel({ is: 'library', tab, id });
   const close = () => setPanel(null);
+  const started = Object.keys(s.quest).length > 0;
+  // Someone who said "Not now" gets a plain search page.
+  const plain = !current && settings.hideStart;
+  const searchBox = <SearchBox inputRef={searchRef} onOpen={openLibrary} />;
 
-  useEffect(() => applyScene(settings.scene, hour), [settings.scene, hour]);
+  useEffect(() => applyScene(settings.scene, hour, settings.accent), [settings.scene, hour, settings.accent]);
   useEffect(() => {
     if (problem) say(`Old data is not moved yet: ${problem.message}`);
   }, [problem]);
@@ -98,11 +112,11 @@ export const Home = ({ problem }: { problem: Error | null }) => {
             {settings.showProgress && <Progress />}
           </div>
           <div className="order-last col-span-full lg:order-none lg:col-span-1 lg:pt-1">
-            <SearchBox inputRef={searchRef} onOpen={openLibrary} />
+            {!plain && searchBox}
           </div>
           <div className="flex items-center justify-end gap-1 lg:pt-2">
             <Button onClick={() => void attempt(startPark())}>
-              Park tabs
+              Save tabs
             </Button>
             {settings.showProfile && <Profile settings={settings} />}
           </div>
@@ -110,9 +124,23 @@ export const Home = ({ problem }: { problem: Error | null }) => {
         <MovedNotice />
         <Reminders />
         <main className="grid flex-1 content-center items-start gap-x-12 gap-y-6 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-          <div className={Object.keys(s.quest).length ? 'md:col-span-2 lg:col-span-1' : 'md:col-span-2'}>{current ? <QuestHero key={current.id} quest={current} onEdit={() => setPanel({ is: 'edit' })} /> : <Start first={!Object.keys(s.quest).length} />}</div>
-          {Object.keys(s.quest).length > 0 && <OtherQuests onOpenQuests={() => openLibrary('quests')} onNew={() => setPanel({ is: 'new' })} />}
-          <Today inputRef={taskRef} onOpenLists={() => openLibrary('lists')} />
+          <div className={started ? 'md:col-span-2 lg:col-span-1' : 'md:col-span-2'}>
+            {current ? (
+              <QuestHero key={current.id} quest={current} onEdit={() => setPanel({ is: 'edit' })} onSaveTabs={() => void attempt(startPark())} />
+            ) : plain ? (
+              <>
+                <h1 className="sr-only">New tab</h1>
+                {searchBox}
+                <Button look="quiet" className="mt-3" onClick={() => setPanel({ is: 'new' })}>
+                  Start a quest
+                </Button>
+              </>
+            ) : (
+              <Start first={!started} />
+            )}
+          </div>
+          {started && <OtherQuests onOpenQuests={() => openLibrary('quests')} onNew={() => setPanel({ is: 'new' })} />}
+          <Today inputRef={taskRef} onOpenLists={(group) => openLibrary('lists', group)} />
         </main>
       </div>
       <Trail key={current?.id} quest={current} onMore={() => setPanel({ is: 'edit' })}>
@@ -132,23 +160,25 @@ export const Home = ({ problem }: { problem: Error | null }) => {
         </div>
       </Trail>
       {panel?.is === 'edit' && current && <QuestEditor quest={current} onClose={close} />}
-      {panel?.is === 'library' && <Library start={panel.tab} focusId={panel.id} onClose={close} />}
-      {panel?.is === 'settings' && <Settings onClose={close} />}
+      <Suspense>
+        {panel?.is === 'library' && <Library start={panel.tab} focusId={panel.id} onClose={close} />}
+        {panel?.is === 'settings' && <Settings onClose={close} />}
+      </Suspense>
       {panel?.is === 'new' && (
         <Dialog title="New quest" onClose={close}>
-          <ParkForm tabs={[]} onDone={close} />
+          <ParkForm tabs={[]} onDone={(pushed) => (close(), pushed && say(waitingNote(pushed)))} />
         </Dialog>
       )}
       {panel?.is === 'park' && (
-        <Dialog title="Park these tabs" onClose={close}>
-          <ParkForm tabs={panel.tabs} onDone={() => (close(), say('Parked. Your tabs are safe in the quest.'))} />
+        <Dialog title="Save these tabs" onClose={close}>
+          <ParkForm tabs={panel.tabs} onDone={(pushed) => (close(), say(`Saved. Your tabs are in the quest.${pushed ? ` ${waitingNote(pushed)}` : ''}`))} />
         </Dialog>
       )}
       {panel?.is === 'explain' && (
-        <Dialog title="Park every open tab" onClose={close}>
-          <p className="mb-3">TabQuest saves the tabs in this window to a quest, then closes them. Later, Resume brings them all back.</p>
+        <Dialog title="Save every open tab" onClose={close}>
+          <p className="mb-3">TabQuest saves the tabs in this window to a quest, then closes them. Resume brings them all back. They are stored only on this computer.</p>
           <p className="mb-5 text-soft">
-            Your browser will ask to let TabQuest “read your browsing history”. That is its wording for seeing which tabs are open. TabQuest does not read your history, and nothing leaves this computer. To park one tab without this, use the toolbar button.
+            Your browser will now ask about “browsing history”. That is its name for seeing which tabs are open; TabQuest never reads your history. Prefer to skip it? The TabQuest button in the browser toolbar saves one tab at a time without asking.
           </p>
           <Button look="main" disabled={!ext} onClick={() => void askPermission('tabs').then((ok) => { if (ok) void attempt(showTabs()); else close(); })}>
             Continue

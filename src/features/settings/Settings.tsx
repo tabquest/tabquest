@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { appVersion } from '../../platform/browser';
 import { useDb } from '../../storage';
-import { SOCIALS, type Engine, type Scene, type Settings as S } from '../../storage/schema';
+import { SOCIALS, type Accent, type Engine, type Scene, type Settings as S } from '../../storage/schema';
 import { Button, Dialog, Field, Input, Select, Toggle } from '../../ui/kit';
 import { act, attempt, say } from '../../ui/toast';
 import { SOCIAL_NAMES } from '../home/Header';
 import { downloadBackup, downloadRaw, importBrowserBookmarks, restoreFrom } from './data';
+import { usageSummary } from './usage';
 import { clearPhoto, savePhoto } from './photo';
 
 const set = (edit: Partial<S>) => act((s) => ({ settings: { ...s.settings, ...edit } }));
@@ -17,12 +18,32 @@ const SCENES: [Scene, string, string][] = [
   ['night', 'Night', 'linear-gradient(#100c26,#57408f 60%,#291d57 60% 78%,#150f30 78%)'],
 ];
 
+const COLOURS: [Accent, string, string][] = [
+  ['scene', 'Scene', 'linear-gradient(120deg,#5232c4 33%,#ffc15e 33% 66%,#3ddc97 66%)'],
+  ['cyan', 'Cyan', '#22d3ee'],
+  ['pink', 'Pink', '#d946ef'],
+  ['rose', 'Rose', '#f43f5e'],
+  ['orange', 'Orange', '#f97316'],
+];
+
 /** Saves when you leave the field, so there is no Save button to forget. */
 const SavedInput = ({ id, value, onSave, ...p }: { id?: string; value: string; onSave: (v: string) => void } & Omit<React.ComponentProps<'input'>, 'onChange'>) => {
   const [text, setText] = useState(value);
   const save = () => text.trim() !== value && onSave(text.trim());
   return <Input {...p} id={id} value={text} onChange={(e) => setText(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} />;
 };
+
+const STORE = {
+  chrome: 'https://chromewebstore.google.com/detail/tabquest-new-tab-for-prod/ccghcponodnglklmafecngphpilfijpd/reviews',
+  edge: 'https://microsoftedge.microsoft.com/addons/detail/tabquest-new-tab-for-pr/hjholpkdddnhaimhjmcfllmfmcihnhdb',
+  firefox: 'https://addons.mozilla.org/firefox/addon/tabquest-productivity-tool/',
+}[__BROWSER__];
+
+const LinkButton = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <a href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-[15px] font-semibold hover:bg-well">
+    {children}
+  </a>
+);
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="border-t border-line py-5 first:border-0 first:pt-0">
@@ -53,7 +74,8 @@ const FilePick = ({ label, accept, onFile }: { label: string; accept: string; on
 };
 
 export const Settings = ({ onClose }: { onClose: () => void }) => {
-  const { settings: s, meta, unreadable } = useDb();
+  const state = useDb();
+  const { settings: s, meta, unreadable } = state;
   return (
     <Dialog title="Settings" onClose={onClose}>
       <Section title="Look">
@@ -62,6 +84,15 @@ export const Settings = ({ onClose }: { onClose: () => void }) => {
             <label key={key} className="cursor-pointer rounded-xl border-2 border-transparent p-1 text-center text-sm font-semibold has-checked:border-accent">
               <input type="radio" name="scene" className="sr-only" checked={s.scene === key} onChange={() => void set({ scene: key })} />
               <span className="mb-1 block h-14 rounded-lg border border-line" style={{ background: bg }} />
+              {name}
+            </label>
+          ))}
+        </div>
+        <div role="radiogroup" aria-label="Colour" className="mt-3 grid grid-cols-5 gap-2">
+          {COLOURS.map(([key, name, bg]) => (
+            <label key={key} className="grid cursor-pointer justify-items-center gap-1 rounded-xl border-2 border-transparent p-1.5 text-sm font-semibold has-checked:border-accent">
+              <input type="radio" name="accent" className="sr-only" checked={s.accent === key} onChange={() => void set({ accent: key })} />
+              <span className="size-7 rounded-full" style={{ background: bg }} />
               {name}
             </label>
           ))}
@@ -79,7 +110,7 @@ export const Settings = ({ onClose }: { onClose: () => void }) => {
         <Toggle label="12-hour clock" on={s.use12Hour} onChange={(use12Hour) => void set({ use12Hour })} />
         <Toggle label="Show seconds" on={s.showSeconds} onChange={(showSeconds) => void set({ showSeconds })} />
         <Toggle label="Year and day progress" on={s.showProgress} onChange={(showProgress) => void set({ showProgress })} />
-        <Toggle label="Icons for every site" hint="Popular sites have one already. This asks Google for the rest, so Google sees those site names." on={s.siteIcons} onChange={(siteIcons) => void set({ siteIcons })} />
+        <Toggle label="Icons for every site" hint="Popular sites have one already. This asks Google for the rest, so Google sees those site names. Never done for tabs in a quest." on={s.siteIcons} onChange={(siteIcons) => void set({ siteIcons })} />
         <div className="mt-2 grid gap-4">
           <Field label="Weather city" hint="Leave empty for no weather. Only the city name is sent.">
             {(id) => <SavedInput id={id} value={s.city} placeholder="Chennai" onSave={(city) => void set({ city })} />}
@@ -126,6 +157,14 @@ export const Settings = ({ onClose }: { onClose: () => void }) => {
             {unreadable.length} saved {unreadable.length === 1 ? 'item' : 'items'} cannot be read. Nothing was deleted. Please report it.
           </p>
         )}
+      </Section>
+      <Section title="Help TabQuest">
+        <p className="mb-3 text-soft">TabQuest does not track you, so it only knows what you tell it.</p>
+        <div className="flex flex-wrap gap-2">
+          <LinkButton href="https://github.com/tabquest/tabquest/issues/new">Report a problem</LinkButton>
+          <LinkButton href={STORE}>Rate TabQuest</LinkButton>
+          <Button onClick={() => void attempt(navigator.clipboard.writeText(usageSummary(state)), 'Copied. It holds counts only, no names or addresses.')}>Copy my usage counts</Button>
+        </div>
       </Section>
       <p className="border-t border-line pt-4 text-sm text-soft">
         TabQuest {appVersion()}.{' '}

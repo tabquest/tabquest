@@ -93,9 +93,9 @@ export const Dialog = ({ title, onClose, wide, children }: { title: string; onCl
   );
 };
 
-/** A bundled icon for popular sites, else a letter. Asking Google for the rest is opt-in. */
-export const SiteIcon = ({ url, name, size = 32 }: { url: string; name: string; size?: number }) => {
-  const { siteIcons } = useDb().settings;
+/** A bundled icon for popular sites, else a letter. Asking Google for the rest is opt-in, and never done for saved tabs (`offline`). */
+export const SiteIcon = ({ url, name, size = 32, offline }: { url: string; name: string; size?: number; offline?: boolean }) => {
+  const siteIcons = useDb().settings.siteIcons && !offline;
   const host = hostOf(url);
   const brand = brandIcon(host);
   return (

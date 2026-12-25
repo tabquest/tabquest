@@ -5,8 +5,8 @@ import type { Task } from '../../storage/schema';
 import { Button } from '../../ui/kit';
 import { act } from '../../ui/toast';
 import { useNow } from '../../ui/useNow';
-import { addTask, dueGroups, dueTime, editTask, hasClock, localStamp, openTasks, ringing } from '../library/tasks';
-import { complete } from './actions';
+import { dueGroups, dueTime, editTask, hasClock, localStamp, openTasks, ringing } from '../library/tasks';
+import { bringToFront, complete, quickTask } from './actions';
 import { finishedQuests, makeCurrent, nextStep, waitingQuests, weekStart, activeQuests } from '../quests/model';
 
 const dueLabel = (due: string, overdue: boolean) => {
@@ -27,7 +27,7 @@ export const TaskRow = ({ task, overdue = false }: { task: Task; overdue?: boole
 
 const SHOWN = 4;
 
-export const Today = ({ onOpenLists, inputRef }: { onOpenLists: () => void; inputRef: React.RefObject<HTMLInputElement | null> }) => {
+export const Today = ({ onOpenLists, inputRef }: { onOpenLists: (group?: 'overdue') => void; inputRef: React.RefObject<HTMLInputElement | null> }) => {
   const s = useDb();
   const now = useNow('minute');
   const [text, setText] = useState('');
@@ -41,27 +41,28 @@ export const Today = ({ onOpenLists, inputRef }: { onOpenLists: () => void; inpu
     ...today.map((t) => ({ t, late: false })),
     ...inbox.map((t) => ({ t, late: false })),
   ];
+  const hidden = openTasks(s).length - Math.min(rows.length, SHOWN);
   return (
     <section aria-label="Tasks">
       <div className="flex min-h-9 items-center justify-between border-b border-line">
         <h2 className="font-bold">Tasks</h2>
-        <button type="button" onClick={onOpenLists} className={`rounded text-[15px] font-semibold underline-offset-4 hover:underline ${overdue.length ? 'text-warn' : 'text-soft'}`}>
+        <button type="button" onClick={() => onOpenLists(overdue.length ? 'overdue' : undefined)} className={`rounded text-[15px] font-semibold underline-offset-4 hover:underline ${overdue.length ? 'text-warn' : 'text-soft'}`}>
           {overdue.length ? `${overdue.length} overdue` : 'All lists'}
         </button>
       </div>
       {rows.slice(0, SHOWN).map(({ t, late }) => (
         <TaskRow key={t.id} task={t} overdue={late} />
       ))}
-      {rows.length > SHOWN && (
-        <button type="button" onClick={onOpenLists} className="min-h-9 text-sm font-semibold text-soft underline underline-offset-4">
-          {rows.length - SHOWN} more
+      {hidden > 0 && (
+        <button type="button" onClick={() => onOpenLists()} className="min-h-9 text-sm font-semibold text-soft underline underline-offset-4">
+          {hidden} more
         </button>
       )}
       <form
         className="flex items-center gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          void act(addTask(text)).then((ok) => ok && setText(''));
+          void quickTask(text).then((ok) => ok && setText(''));
         }}
       >
         <label htmlFor="quick-task" className="shrink-0 text-soft">
@@ -70,7 +71,8 @@ export const Today = ({ onOpenLists, inputRef }: { onOpenLists: () => void; inpu
         <input
           id="quick-task"
           ref={inputRef}
-          placeholder="Press Q"
+          title="Shortcut: Q"
+          placeholder="Call mum tomorrow 5pm"
           value={text}
           onChange={(e) => setText(e.target.value)}
           className="min-h-9 w-full border-b-2 border-line bg-transparent placeholder:text-soft"
@@ -123,7 +125,7 @@ export const OtherQuests = ({ onOpenQuests, onNew }: { onOpenQuests: () => void;
         </button>
       </div>
       {others.map((q) => (
-        <button key={q.id} type="button" title="Make this the current quest" onClick={() => void act(makeCurrent(q.id))} className="group block w-full rounded py-2 text-left">
+        <button key={q.id} type="button" title="Make this the current quest" onClick={() => void bringToFront(makeCurrent(q.id))} className="group block w-full rounded py-2 text-left">
           <span className="block truncate font-semibold underline-offset-4 group-hover:underline">{q.title}</span>
           <span className="block truncate text-[15px] text-soft">{nextStep(q)?.text ?? 'Choose a next step'}</span>
         </button>

@@ -4,11 +4,11 @@
         "description": "Extension name"
     },
     "extDescription": {
-        "message": "TabQuest turns your new tab into a productivity hub for managing bookmarks, tasks, and notes.",
+        "message": "Save the tabs of anything unfinished, with your next step. Bring them back in one click from your new tab. Free, open source.",
         "description": "Extension description"
     },
     "extShortDescription": {
-        "message": "Your new tab, reimagined! Manage tasks, bookmarks, and notes in one sleek hub.",
+        "message": "Save your tabs with a next step. Bring them back in one click.",
         "description": "Short description"
     }
 }

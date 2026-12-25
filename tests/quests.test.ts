@@ -26,17 +26,21 @@ const titles = (qs: { title: string }[]) => qs.map((q) => q.title);
 describe('quests', () => {
   it('keeps three active, newest first, and sends the oldest to waiting', async () => {
     const { db } = await setup();
-    for (const title of ['a', 'b', 'c', 'd']) await db.tx(M.createQuest({ title }));
+    let last = null;
+    for (const title of ['a', 'b', 'c', 'd']) last = await db.tx(M.createQuest({ title }));
+    expect(M.sentToWaiting(last)!.title).toBe('a');
     expect(titles(M.activeQuests(db.getState()))).toEqual(['d', 'c', 'b']);
     expect(titles(M.waitingQuests(db.getState()))).toEqual(['a']);
     await db.tx(M.makeCurrent(M.waitingQuests(db.getState())[0]!.id));
     expect(titles(M.activeQuests(db.getState()))).toEqual(['a', 'd', 'c']);
   });
-  it('always has a next step', async () => {
+  it('never invents a next step', async () => {
     const { db } = await setup();
     await db.tx(M.createQuest({ title: ' ', step: '  ' }));
     const q = M.activeQuests(db.getState())[0]!;
-    expect([q.title, M.nextStep(q)!.text]).toEqual(['Untitled quest', M.DEFAULT_STEP]);
+    expect([q.title, q.steps]).toEqual(['Untitled quest', []]);
+    await db.tx(M.addStep(q.id, 'mine'));
+    expect(M.nextStep(db.getState().quest[q.id]!)!.text).toBe('mine');
   });
   it('parking again adds tabs and never drops saved ones', async () => {
     const { db } = await setup();
@@ -47,12 +51,14 @@ describe('quests', () => {
     expect(titles(q.tabs)).toEqual(['x', 'y', 'z']);
     expect(M.nextStep(q)!.text).toBe('new first step');
   });
-  it('ticking the last step finishes it, and it can come back', async () => {
+  it('only finishing finishes it, not the last step, and it can come back', async () => {
     const { db } = await setup();
     await db.tx(M.createQuest({ title: 'q', step: 's' }));
     const q = M.activeQuests(db.getState())[0]!;
     await db.tx(M.startFocus(q.id));
     await db.tx(M.toggleStep(q.id, q.steps[0]!.id));
+    expect(db.getState().quest[q.id]!.status).toBe('active');
+    await db.tx(M.finishQuest(q.id));
     expect(db.getState().focus).toBeNull();
     expect(titles(M.finishedQuests(db.getState()))).toEqual(['q']);
     await db.tx(M.makeCurrent(q.id));
@@ -84,7 +90,14 @@ describe('storage', () => {
     const other = await tab2();
     const id = Object.keys(db.getState().quest)[0]!;
     await Promise.all([db.tx(M.addStep(id, 'from 1')), other.tx(M.addStep(id, 'from 2'))]);
-    expect(db.getState().quest[id]!.steps.map((x) => x.text)).toEqual([M.DEFAULT_STEP, 'from 1', 'from 2']);
+    expect(db.getState().quest[id]!.steps.map((x) => x.text)).toEqual(['from 1', 'from 2']);
+  });
+  it('saving the editor keeps steps another tab added, ticked or removed', () => {
+    const step = (id: string, done = false) => ({ id, text: id, done });
+    const opened = [step('a'), step('b'), step('c')];
+    const edited = [{ ...step('a'), text: ' a2 ' }, step('b'), step('c'), step('mine'), { ...step('blank'), text: ' ' }];
+    const stored = [step('a'), step('b', true), step('theirs')];
+    expect(M.mergeSteps(opened, edited, stored)).toEqual([{ ...step('a'), text: 'a2' }, step('b', true), step('mine'), step('theirs')]);
   });
   it('leaves unreadable records exactly as they are', async () => {
     const bad = { id: 'x', body: 42 };

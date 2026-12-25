@@ -44,6 +44,7 @@
   --line: #7a6cb8;
   --accent: #3ddc97;
   --on-accent: #06291a;
+  --focus: var(--accent);
   --warn: #ffa48f;
 }
 :root[data-scene='dusk'] {
@@ -89,6 +90,48 @@
   --warn: #7a1206;
 }
 
+/*
+ * The person's own colour, kept from their 1.x theme or picked in Settings. Light on the dark
+ * scenes, dark on the day one. The focus ring uses the text colour, which shows on every sky.
+ */
+:root[data-accent] {
+  --focus: var(--ink);
+  --trail: var(--accent);
+  --flag: var(--accent);
+}
+:root[data-accent='cyan'] {
+  --accent: #3fd9f2;
+  --on-accent: #04252c;
+}
+:root[data-accent='pink'] {
+  --accent: #ef8bff;
+  --on-accent: #33063c;
+}
+:root[data-accent='rose'] {
+  --accent: #ff8ba0;
+  --on-accent: #40060f;
+}
+:root[data-accent='orange'] {
+  --accent: #ffa057;
+  --on-accent: #3a1600;
+}
+:root[data-scene='day'][data-accent] {
+  --on-accent: #ffffff;
+  --trail: #ffffff;
+}
+:root[data-scene='day'][data-accent='cyan'] {
+  --accent: #0b6478;
+}
+:root[data-scene='day'][data-accent='pink'] {
+  --accent: #9a1fb0;
+}
+:root[data-scene='day'][data-accent='rose'] {
+  --accent: #b3173a;
+}
+:root[data-scene='day'][data-accent='orange'] {
+  --accent: #9c3f06;
+}
+
 /* Outside any layer on purpose: Chrome gives extension pages a small default font that beats layered rules. */
 body {
   @apply bg-hill font-sans text-base wrap-anywhere text-ink;
@@ -105,7 +148,7 @@ body {
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 3px solid var(--accent);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
   .on-hill :focus-visible {

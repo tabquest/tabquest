@@ -5,7 +5,7 @@ import type { Task } from '../../storage/schema';
 import { Button, Dialog, Empty, Field, IconButton, Inline, Input, Select } from '../../ui/kit';
 import { act, removeWithUndo, say } from '../../ui/toast';
 import { useNow } from '../../ui/useNow';
-import { complete } from '../home/actions';
+import { complete, quickTask } from '../home/actions';
 import { createQuest } from '../quests/model';
 import { Groups } from './Groups';
 import { addTask, deleteList, dueGroups, dueTime, editTask, hasClock } from './tasks';
@@ -17,7 +17,7 @@ export const Lists = ({ openId }: { openId: string }) => {
   const s = useDb();
   const now = useNow('minute');
   const { overdue, today } = dueGroups(s, now);
-  const [group, setGroup] = useState(s.list[openId] ? openId : overdue.length ? 'overdue' : 'inbox');
+  const [group, setGroup] = useState(s.list[openId] || openId === 'overdue' ? openId : 'inbox');
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<Task | null>(null);
   const tasks = Object.values(s.task);
@@ -31,8 +31,8 @@ export const Lists = ({ openId }: { openId: string }) => {
   const canAdd = !['overdue', 'done'].includes(group);
 
   const add = () => {
-    const over = group === 'today' ? { due: new Date().toLocaleDateString('sv') } : { listId: s.list[group] ? group : null };
-    void act(addTask(text, over)).then((ok) => ok && setText(''));
+    const added = group === 'today' ? act(addTask(text, { due: new Date().toLocaleDateString('sv') })) : quickTask(text, s.list[group] ? group : null);
+    void added.then((ok) => ok && setText(''));
   };
   const clearDone = async () => {
     const gone = done;
@@ -59,7 +59,7 @@ export const Lists = ({ openId }: { openId: string }) => {
       <div>
         {canAdd && (
           <form className="mb-4 flex gap-2" onSubmit={(e) => (e.preventDefault(), add())}>
-            <Inline label="New task" value={text} onChange={(e) => setText(e.target.value)} />
+            <Inline label="New task" placeholder="Pay rent friday 9am" value={text} onChange={(e) => setText(e.target.value)} />
             <Button type="submit" look="main">
               Add
             </Button>

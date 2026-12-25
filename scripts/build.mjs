@@ -11,8 +11,12 @@ if (!['chrome', 'edge', 'firefox'].includes(browser)) {
 process.env.TQ_BROWSER = browser;
 
 const outDir = path.resolve(out);
-await build({ mode: 'production', build: { outDir, emptyOutDir: true } });
+await build({ mode: 'production', build: { outDir, emptyOutDir: true, license: { fileName: 'licenses.md' } } });
 await build({ mode: 'background', build: { outDir } });
+
+// Vite lists the bundled code. The font comes in through CSS, so add its licence here.
+const font = 'node_modules/@fontsource-variable/national-park/LICENSE';
+fs.appendFileSync(path.join(outDir, 'licenses.md'), `\n## National Park (font)\n\n${fs.readFileSync(font, 'utf8')}`);
 
 const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const manifest = { ...read(`manifests/manifest.${browser}.json`), version: read('package.json').version };

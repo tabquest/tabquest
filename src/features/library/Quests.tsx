@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useDb } from '../../storage';
 import type { Quest } from '../../storage/schema';
 import { Button, Empty, IconButton } from '../../ui/kit';
-import { act } from '../../ui/toast';
+import { bringToFront } from '../home/actions';
 import { QuestEditor } from '../quests/QuestEditor';
 import { activeQuests, finishedQuests, makeCurrent, nextStep, waitingQuests, weekStart } from '../quests/model';
 
@@ -26,7 +26,7 @@ export const Quests = ({ onLeave }: { onLeave: () => void }) => {
       {q.id === current ? (
         <span className="px-4 text-soft">Current</span>
       ) : (
-      <Button onClick={() => void act(makeCurrent(q.id)).then((ok) => ok && onLeave())}>{q.status === 'done' ? 'Reopen' : 'Make current'}</Button>
+      <Button onClick={() => void bringToFront(makeCurrent(q.id)).then((ok) => ok && onLeave())}>{q.status === 'done' ? 'Reopen' : 'Make current'}</Button>
       )}
       <IconButton label={`Edit ${q.title}`} onClick={() => setEditing(q.id)}>
         <Pencil size={16} />

@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { Quest, Step } from '../../storage/schema';
 import { act, say } from '../../ui/toast';
 import * as M from '../quests/model';
-import { finish, tick } from './actions';
+import { finish } from './actions';
 
 /** Height of the hillside at `x`, both as a share of its box. It climbs to the summit on the right. */
 const slope = (x: number) => 0.9 - 0.72 * x ** 1.35 - 0.05 * Math.sin(x * 9);
@@ -42,7 +42,7 @@ export const Trail = ({ quest, onMore, children }: { quest?: Quest; onMore: () =
   const place = (i: number) => 0.09 + (i * 0.8) / points;
   const summit = 0.93;
   const next = quest && M.nextStep(quest);
-  const reached = next ? place(Math.max(0, shown.indexOf(next))) : 0;
+  const reached = place(next ? Math.max(0, shown.indexOf(next)) : shown.length) * Number(steps.length > 0);
   const at = (x: number) => ({ left: `${x * 100}%`, top: `${slope(x) * 100}%` });
   const label = { width: `min(${(76 / points).toFixed(1)}vw, 13.5rem)` };
 
@@ -65,7 +65,7 @@ export const Trail = ({ quest, onMore, children }: { quest?: Quest; onMore: () =
               return (
                 <li key={x.id} className="absolute" style={at(place(i))}>
                   <label className="group absolute top-0 left-0 flex -translate-x-1/2 cursor-pointer flex-col items-center" style={label}>
-                    <input type="checkbox" className="peer absolute size-8 cursor-pointer appearance-none rounded-full" style={{ top: -16 }} checked={x.done} onChange={() => void tick(quest, x.id)} />
+                    <input type="checkbox" className="peer absolute size-8 cursor-pointer appearance-none rounded-full" style={{ top: -16 }} checked={x.done} onChange={() => void act(M.toggleStep(quest.id, x.id))} />
                     <span
                       aria-hidden
                       className={`pointer-events-none -mt-3.5 grid size-7 place-items-center rounded-full border-3 transition ${
@@ -93,30 +93,38 @@ export const Trail = ({ quest, onMore, children }: { quest?: Quest; onMore: () =
               );
             })}
             <li className="absolute" style={at(place(shown.length))}>
-              <form
-                className="absolute top-0 -translate-x-1/2 text-center"
-                style={label}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void act(M.addStep(quest.id, adding)).then((ok) => ok && setAdding(''));
-                }}
-              >
-                <span aria-hidden className="mx-auto -mt-3 block size-6 rounded-full border-2 border-dashed border-(--hill-soft) bg-hill" />
-                <label htmlFor="add-step" className="mt-2 block text-[15px] leading-tight text-(--hill-soft)">
-                  Add a step
-                </label>
-                <input
-                  id="add-step"
-                  value={adding}
-                  onChange={(e) => setAdding(e.target.value)}
-                  className="h-7 w-4/5 border-b-2 border-(--hill-soft) bg-transparent text-center text-[15px]"
-                />
-                {later > 0 && (
-                  <button type="button" onClick={onMore} className="text-sm text-(--hill-soft) underline underline-offset-4">
-                    {later} more
-                  </button>
-                )}
-              </form>
+              {next ? (
+                <form
+                  className="absolute top-0 -translate-x-1/2 text-center"
+                  style={label}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void act(M.addStep(quest.id, adding)).then((ok) => ok && setAdding(''));
+                  }}
+                >
+                  <span aria-hidden className="mx-auto -mt-3 block size-6 rounded-full border-2 border-dashed border-(--hill-soft) bg-hill" />
+                  <label htmlFor="add-step" className="mt-2 block text-[15px] leading-tight text-(--hill-soft)">
+                    Add a step
+                  </label>
+                  <input
+                    id="add-step"
+                    value={adding}
+                    onChange={(e) => setAdding(e.target.value)}
+                    className="h-7 w-4/5 border-b-2 border-(--hill-soft) bg-transparent text-center text-[15px]"
+                  />
+                  {later > 0 && (
+                    <button type="button" onClick={onMore} className="text-sm text-(--hill-soft) underline underline-offset-4">
+                      {later} more
+                    </button>
+                  )}
+                </form>
+              ) : (
+                // The page above asks for the step, so here it is only a place on the path.
+                <span className="absolute top-0 -translate-x-1/2 text-center" style={label}>
+                  <span aria-hidden className="mx-auto -mt-3.5 block size-7 rounded-full border-3 border-dashed border-trail bg-hill" />
+                  <span className="mt-2 block text-[15px] font-bold">You are here</span>
+                </span>
+              )}
             </li>
           </ol>
         )}

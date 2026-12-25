@@ -4,7 +4,6 @@ import type { Quest, SavedTab, Step } from '../../storage/schema';
 
 /** Finishing is the point. A fourth quest sends the oldest active one to the waiting list. */
 export const MAX_ACTIVE = 3;
-export const DEFAULT_STEP = 'Pick up where I left off';
 export const FOCUS_MINUTES = 25;
 
 const byRank = (a: Quest, b: Quest) => a.rank - b.rank;
@@ -38,6 +37,9 @@ const toFront = (s: State, quest: Quest): Quest[] => {
   return [front, ...pushed];
 };
 
+/** The quest a change pushed out of the active three, to tell the person about. */
+export const sentToWaiting = (change: Change | null): Quest | undefined => change?.put?.quest?.find((q) => q.status === 'waiting');
+
 export const createQuest =
   (input: { title: string; step?: string; tabs?: SavedTab[] }) =>
   (s: State): Change => ({
@@ -48,7 +50,8 @@ export const createQuest =
         status: 'active',
         rank: 0,
         tabs: mergeTabs([], input.tabs ?? []),
-        steps: [newStep(input.step?.trim() || DEFAULT_STEP)],
+        // No made-up step: the page asks for one instead.
+        steps: input.step?.trim() ? [newStep(input.step)] : [],
         note: '',
         doneAt: null,
         resumes: [],
@@ -81,6 +84,18 @@ export const parkInto =
 export const addStep = (id: string, text: string) =>
   editQuest(id, (q) => (text.trim() ? { steps: [...q.steps, newStep(text)] } : {}));
 
+/** An edited step list, plus what other tabs did to the stored one since the editor opened. */
+export const mergeSteps = (opened: Step[], edited: Step[], stored: Step[]): Step[] => {
+  const before = new Map(opened.map((x) => [x.id, x]));
+  const now = new Map(stored.map((x) => [x.id, x]));
+  return [
+    ...edited
+      .map((x) => ({ ...x, text: x.text.trim(), done: now.get(x.id)?.done ?? x.done }))
+      .filter((x) => x.text && (now.has(x.id) || !before.has(x.id))),
+    ...stored.filter((x) => !before.has(x.id)),
+  ];
+};
+
 export const removeStep = (id: string, stepId: string) =>
   editQuest(id, (q) => ({ steps: q.steps.filter((x) => x.id !== stepId) }));
 
@@ -89,14 +104,9 @@ export const finishQuest = (id: string) => (s: State): Change | null => {
   return change && s.focus?.questId === id ? { ...change, focus: null } : change;
 };
 
-/** Ticking the last open step finishes the quest. */
-export const toggleStep = (id: string, stepId: string) => (s: State): Change | null => {
-  const q = s.quest[id];
-  if (!q) return null;
-  const steps = q.steps.map((x) => (x.id === stepId ? { ...x, done: !x.done } : x));
-  const next = { ...s, quest: { ...s.quest, [id]: { ...q, steps } } };
-  return steps.every((x) => x.done) ? finishQuest(id)(next) : { put: { quest: [{ ...q, steps }] } };
-};
+/** Only the flag finishes a quest. After the last step the page asks for another one. */
+export const toggleStep = (id: string, stepId: string) =>
+  editQuest(id, (q) => ({ steps: q.steps.map((x) => (x.id === stepId ? { ...x, done: !x.done } : x)) }));
 
 export const removeTab = (id: string, url: string) =>
   editQuest(id, (q) => ({ tabs: q.tabs.filter((t) => t.url !== url) }));

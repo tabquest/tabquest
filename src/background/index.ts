@@ -1,9 +1,9 @@
 /**
- * Background worker: reminders, the toolbar badge, right-click parking and address bar search.
+ * Background worker: reminders, the toolbar badge, right-click saving and address bar search.
  * It cannot read localStorage, so it never runs the v1 move; a new tab or the popup does that.
  */
 import { nextReminder, ringing } from '../features/library/tasks';
-import { activeQuests, createQuest, DEFAULT_STEP, findQuests, nextStep, parkInto } from '../features/quests/model';
+import { activeQuests, createQuest, findQuests, nextStep, parkInto } from '../features/quests/model';
 import { resume } from '../features/quests/tabs';
 import { ext, isWebUrl } from '../platform/browser';
 import { openArea } from '../storage/area';
@@ -40,7 +40,7 @@ api.runtime.onInstalled.addListener(() => {
   api.contextMenus.removeAll(() =>
     api.contextMenus.create({
       id: MENU,
-      title: 'Park this page in your current quest',
+      title: 'Save this page to your current quest',
       contexts: ['page'],
       documentUrlPatterns: ['http://*/*', 'https://*/*'],
     }),
@@ -55,7 +55,7 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
     const current = activeQuests(s)[0];
     return current
       ? parkInto(current.id, [page])(s)
-      : createQuest({ title: page.title, step: DEFAULT_STEP, tabs: [page] })(s);
+      : createQuest({ title: page.title, tabs: [page] })(s);
   });
   await action.setBadgeText({ text: '+1', tabId: tab?.id });
   // null, not '': an empty text would keep hiding the reminder count on this tab.
@@ -73,7 +73,7 @@ api.omnibox.onInputChanged.addListener(async (text, suggest) => {
       .slice(0, 6)
       .map((q) => ({
         content: `#${q.id}`,
-        description: safe(`${q.title}: ${nextStep(q)?.text ?? 'finished'} (${q.tabs.length} tabs)`),
+        description: safe(`${q.title}: ${nextStep(q)?.text ?? (q.status === 'done' ? 'finished' : 'no next step yet')} (${q.tabs.length} tabs)`),
       })),
   );
 });

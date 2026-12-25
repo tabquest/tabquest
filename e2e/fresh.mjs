@@ -19,7 +19,7 @@ try {
 
   await step('a new install shows one question, no move notice, and saves no v1 keys', async () => {
     await page.getByRole('heading', { name: 'What are you in the middle of?' }).waitFor();
-    assert.equal(await page.getByText('Everything moved over').count(), 0);
+    assert.equal(await page.getByText('Your data is all here').count(), 0);
     assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), ['tq2:scene']);
     await shot(page, 'fresh');
   });
@@ -29,6 +29,18 @@ try {
     await page.reload();
     await page.waitForTimeout(400);
     assert.deepEqual(calls, []);
+  });
+  await step('"Not now" leaves a plain search page, and a quest can still be started', async () => {
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await page.getByRole('heading', { name: 'What are you' }).waitFor({ state: 'detached' });
+    await shot(page, 'not-now');
+    assert.deepEqual((await lowContrast(page)).bad, []);
+    await page.reload();
+    await page.getByRole('button', { name: 'Start a quest' }).click();
+    await page.getByRole('dialog').getByLabel('What are you trying to finish?').waitFor();
+    await page.keyboard.press('Escape');
+    await page.evaluate(async () => chrome.storage.local.set({ settings: { ...(await chrome.storage.local.get('settings')).settings, hideStart: false } }));
+    await page.getByRole('heading', { name: 'What are you' }).waitFor();
   });
   await step('favourites: suggestion, bad address refused, javascript: refused, drag to reorder', async () => {
     await page.getByRole('button', { name: 'Edit favourites' }).click();
@@ -64,11 +76,28 @@ try {
   await step('focus timer counts down, survives a reload, stops', async () => {
     await page.getByLabel('Quest', { exact: true }).fill('Write the report');
     await page.getByRole('button', { name: 'Start quest' }).click();
+    await page.getByRole('heading', { name: 'What is the next step?' }).waitFor();
+    await page.getByRole('button', { name: 'Save open tabs here' }).waitFor();
+    await shot(page, 'no-step');
+    await page.getByRole('textbox', { name: 'Next step' }).fill('Outline it');
+    await page.keyboard.press('Enter');
+    await page.getByRole('heading', { name: 'Outline it' }).waitFor();
     await page.getByRole('button', { name: 'Focus 25 min' }).click();
-    await page.getByRole('button', { name: /2[45]:\d\d/ }).waitFor();
+    await page.getByRole('button', { name: /(25:00|24:\d\d)/ }).waitFor();
     await page.reload();
-    await page.getByRole('button', { name: /2[45]:\d\d/ }).click();
+    await page.getByRole('button', { name: /(25:00|24:\d\d)/ }).click();
     await page.getByRole('button', { name: 'Focus 25 min' }).waitFor();
+  });
+  await step('a fourth quest says which one it moved to waiting', async () => {
+    const quest = (id, rank) => ({ ...base(id), title: `Older ${id}`, status: 'active', rank, tabs: [], steps: [], note: '', doneAt: null, resumes: [] });
+    await page.evaluate((x) => chrome.storage.local.set(x), { 'quest:p1': quest('p1', 50), 'quest:p2': quest('p2', 60) });
+    await page.getByText('Older p2').waitFor();
+    await page.getByRole('button', { name: 'New quest' }).click();
+    await page.getByLabel('What are you trying to finish?').fill('Number four');
+    await page.getByRole('button', { name: 'Start quest' }).click();
+    await page.getByText('“Older p2” is now waiting').waitFor();
+    await page.evaluate(() => chrome.storage.local.get(null).then((all) => chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('quest:') && all[k].title !== 'Write the report'))));
+    await page.getByText('Write the report').first().waitFor();
   });
   await step('bookmark, note, list and task can be made; deleting a list keeps its tasks', async () => {
     await page.getByRole('button', { name: 'Library' }).click();
@@ -147,7 +176,7 @@ try {
     await page.keyboard.press('Escape');
   });
   // Tests cannot open browser menus or the address bar, so these fire the same events the browser would.
-  await step('right-click parks a page in the current quest; "tq" finds that quest and resumes it', async () => {
+  await step('right-click saves a page in the current quest; "tq" finds that quest and resumes it', async () => {
     const url = `${t.site()}/menu`;
     await t.worker.evaluate((u) => chrome.contextMenus.onClicked.dispatch({ menuItemId: 'park-page', pageUrl: u }, { url: u, title: 'From the menu' }), url);
     await page.getByRole('button', { name: 'Resume 1 tab' }).waitFor();

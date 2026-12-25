@@ -1,5 +1,5 @@
 import { ext, isWebUrl } from '../../platform/browser';
-import type { Db } from '../../storage/db';
+import type { Change, Db } from '../../storage/db';
 import type { Quest, SavedTab } from '../../storage/schema';
 import { createQuest, markResumed, parkInto } from './model';
 
@@ -32,24 +32,34 @@ export interface ParkRequest {
 }
 
 /** Saves first. Tabs are closed only after the save has succeeded. */
-export const park = async (db: Db, { questId, title, step, tabs }: ParkRequest): Promise<void> => {
+export const park = async (db: Db, { questId, title, step, tabs }: ParkRequest): Promise<Change> => {
   const saved = tabs.map(({ url, title: t }) => ({ url, title: t }));
   const change = await db.tx(questId ? parkInto(questId, saved, step) : createQuest({ title, step, tabs: saved }));
   if (!change) throw new Error('That quest no longer exists.');
-  if (!ext || !tabs.length) return;
+  if (!ext || !tabs.length) return change;
   const open = await ext.tabs.query({ currentWindow: true });
   const closing = new Set(tabs.map((t) => t.id));
   // Closing every tab would close the browser window.
   if (open.every((t) => closing.has(t.id!))) await ext.tabs.create({});
   await ext.tabs.remove([...closing]);
+  return change;
 };
 
-/** Opens the first tab in place of `replaceTabId` (or the current page) and the rest behind it. */
+/**
+ * Opens the first tab in place of `replaceTabId` (or the current page) and the rest behind it.
+ * With the `tabs` permission, pages already open in this window are not opened again.
+ */
 export const resume = async (db: Db, quest: Quest, replaceTabId?: number): Promise<void> => {
-  const [first, ...rest] = quest.tabs.map((t) => t.url).filter(isWebUrl);
+  const urls = quest.tabs.map((t) => t.url).filter(isWebUrl);
+  const open = new Map((await canSeeAllTabs()) ? (await windowTabs()).map((t) => [t.url, t.id]) : []);
+  const [first, ...rest] = urls.filter((u) => !open.has(u));
   await db.tx(markResumed(quest.id));
-  if (!first) return;
-  if (!ext) return void open(first, '_blank');
+  if (!first) {
+    const id = open.get(urls[0] ?? '');
+    if (id !== undefined) await ext!.tabs.update(id, { active: true });
+    return;
+  }
+  if (!ext) return void window.open(first, '_blank');
   for (const url of rest) await ext.tabs.create({ url, active: false });
   if (replaceTabId !== undefined) await ext.tabs.update(replaceTabId, { url: first });
   else await ext.tabs.update({ url: first });

@@ -77,12 +77,18 @@ export type Kind = keyof Records;
 export const KINDS: Kind[] = ['quest', 'task', 'list', 'collection', 'link', 'note', 'dock'];
 
 export type Scene = 'auto' | 'day' | 'dusk' | 'night';
+/** `scene` uses the scene's own colour. */
+export const ACCENTS = ['scene', 'cyan', 'pink', 'rose', 'orange'] as const;
+export type Accent = (typeof ACCENTS)[number];
 export type Engine = 'Google' | 'DuckDuckGo' | 'Bing';
 export const SOCIALS = ['linkedin', 'github', 'twitter', 'instagram', 'reddit'] as const;
 export type Social = (typeof SOCIALS)[number];
 export interface Settings {
   name: string;
   scene: Scene;
+  accent: Accent;
+  /** The person said "Not now" to the first question. */
+  hideStart: boolean;
   photo: boolean;
   engine: Engine;
   city: string;
@@ -97,6 +103,8 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
   scene: 'auto',
+  accent: 'scene',
+  hideStart: false,
   photo: false,
   engine: 'Google',
   city: '',
@@ -220,6 +228,8 @@ export const parseSettings = (v: unknown): Settings => {
     ...r,
     name: str(r.name),
     scene: oneOf(r.scene, ['auto', 'day', 'dusk', 'night'], d.scene),
+    accent: oneOf(r.accent, ACCENTS, d.accent),
+    hideStart: bool('hideStart'),
     photo: bool('photo'),
     engine: oneOf(r.engine, ['Google', 'DuckDuckGo', 'Bing'], d.engine),
     city: str(r.city),

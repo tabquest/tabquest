@@ -51,12 +51,13 @@ try {
   await step('update keeps the id; two tabs opening at once move the data exactly once', async () => {
     assert.equal(t.id, oldId);
     [page, other] = await Promise.all([open(), open()]);
-    await page.getByText('Everything moved over').waitFor();
-    await other.getByText('Everything moved over').waitFor();
+    await page.getByText('Your data is all here').waitFor();
+    await other.getByText('Your data is all here').waitFor();
     const data = await stored(page);
     const count = (kind) => Object.keys(data).filter((k) => k.startsWith(`${kind}:`)).length;
     assert.deepEqual([count('link'), count('note'), count('task'), count('dock'), count('collection')], [1, 1, 2, 2, 1]);
     assert.equal(data.settings.name, 'Asha');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), 'pink'); // Cyber Neon
   });
   await step('v1 localStorage is byte-identical', async () => assert.equal(await v1Keys(page), before));
   await step('an overdue task v1 hid is visible', async () => {
@@ -67,7 +68,7 @@ try {
   });
   await step('dismissing the notice closes it in the other tab too', async () => {
     await page.getByRole('button', { name: 'Got it' }).click();
-    await other.getByText('Everything moved over').waitFor({ state: 'detached' });
+    await other.getByText('Your data is all here').waitFor({ state: 'detached' });
   });
   await step('first quest, from the one question', async () => {
     await page.getByLabel('Quest', { exact: true }).fill('Compare laptops for work');
@@ -76,26 +77,30 @@ try {
     await page.getByRole('heading', { name: 'Check battery tests' }).waitFor();
     await other.getByRole('heading', { name: 'Check battery tests' }).waitFor();
   });
-  await step('ticking the last step finishes it, Undo brings it back', async () => {
+  await step('the last step asks what is next instead of finishing the quest', async () => {
     await page.getByLabel('Add a step').fill('Ask IT about budget');
     await page.keyboard.press('Enter');
     await page.getByRole('checkbox', { name: 'Check battery tests' }).click();
     await page.getByRole('heading', { name: 'Ask IT about budget' }).waitFor();
     await page.getByRole('checkbox', { name: 'Ask IT about budget' }).click();
-    await page.getByText('Summit reached').waitFor();
-    await page.getByRole('button', { name: 'Undo' }).last().click();
+    await page.getByRole('heading', { name: 'All steps done' }).waitFor();
+    await shot(page, 'steps-done');
+    assert.equal(await page.getByText('Summit reached').count(), 0);
+    await page.getByRole('checkbox', { name: 'Ask IT about budget' }).click();
     await page.getByRole('heading', { name: 'Ask IT about budget' }).waitFor();
   });
-  await step('park tabs: saved, closed, then resumed', async () => {
+  await step('save tabs: the current quest is offered, tabs close, resume brings them back once', async () => {
     const [a, b] = [await t.ctx.newPage(), await t.ctx.newPage()];
     await a.goto(`${t.site()}/one`);
     await b.goto(`${t.site()}/two`);
     await page.bringToFront();
-    await page.getByRole('button', { name: 'Park tabs' }).click();
+    await page.getByRole('button', { name: 'Save open tabs here' }).click();
+    assert.equal(await page.getByLabel('Save to').locator('option:checked').innerText(), 'Compare laptops for work');
+    await page.getByLabel('Save to').selectOption({ label: 'A new quest' });
     await page.getByLabel('What are you trying to finish?').fill('Read both pages');
     await shot(page, 'park');
-    await Promise.all([a.waitForEvent('close'), b.waitForEvent('close'), page.getByRole('button', { name: 'Park and close 2 tabs' }).click()]);
-    await page.getByText('Parked.').waitFor();
+    await Promise.all([a.waitForEvent('close'), b.waitForEvent('close'), page.getByRole('button', { name: 'Save and close 2 tabs' }).click()]);
+    await page.getByText('Saved. Your tabs').waitFor();
     await shot(page, 'home');
     const opened = t.ctx.waitForEvent('page');
     await page.getByRole('button', { name: 'Resume 2 tabs' }).click();
@@ -103,18 +108,25 @@ try {
     await opened;
     const urls = await t.worker.evaluate(async () => (await chrome.tabs.query({})).map((t) => t.pendingUrl || t.url));
     assert.ok(urls.includes(`${t.site()}/two`), urls.join());
+    const again = await open();
+    await again.getByRole('button', { name: 'Resume 2 tabs' }).click();
+    await again.waitForTimeout(500);
+    const count = await t.worker.evaluate(async () => (await chrome.tabs.query({})).filter((t) => /\/(one|two)$/.test(t.pendingUrl || t.url)).length);
+    assert.equal(count, 2, 'resuming again opened the same pages twice');
+    await again.close();
+    await page.bringToFront();
   });
-  await step('toolbar popup parks the open tab', async () => {
+  await step('toolbar popup saves the open tab', async () => {
     const popup = t.ctx.waitForEvent('page');
     await page.bringToFront();
     // Playwright cannot see a real toolbar popup. A background tab is the same page, with the website still active.
     await t.worker.evaluate(() => chrome.tabs.create({ url: 'popup.html', active: false }));
     const view = await popup;
     await view.setViewportSize({ width: 380, height: 480 });
-    await view.getByLabel('Park in').selectOption({ label: 'A new quest' });
+    await view.getByLabel('Save to').selectOption({ label: 'A new quest' });
     await view.getByLabel('What are you trying to finish?').fill('From the popup');
     await shot(view, 'popup');
-    await Promise.all([page.waitForEvent('close'), view.getByRole('button', { name: 'Park and close tab' }).click()]);
+    await Promise.all([page.waitForEvent('close'), view.getByRole('button', { name: 'Save and close tab' }).click()]);
     page = await open();
     await page.getByText('From the popup').first().waitFor();
   });
@@ -125,6 +137,8 @@ try {
     await page.getByRole('option', { name: /C\+\+ reference/ }).waitFor();
     await box.fill('(ravi');
     await page.getByRole('option', { name: /Plan/ }).waitFor();
+    const web = page.getByRole('option').filter({ hasText: 'Web' });
+    assert.match(await web.first().innerText(), /Search the web for/);
     await shot(page, 'search');
     await box.fill('');
   });
@@ -134,6 +148,9 @@ try {
     await page.keyboard.type('Buy milk');
     await page.keyboard.press('Enter');
     await page.getByRole('checkbox', { name: 'Buy milk' }).waitFor();
+    await page.keyboard.type('Call mum tomorrow 5pm');
+    await page.keyboard.press('Enter');
+    await page.getByText(/^Call mum: .*5:00/).waitFor();
   });
   await step('library: every section opens, delete can be undone inside the dialog', async () => {
     await page.getByRole('button', { name: 'Library' }).click();
@@ -150,6 +167,7 @@ try {
     await page.getByRole('dialog').last().getByRole('button', { name: 'Close' }).click();
     await lib.getByRole('tab', { name: 'Lists' }).click();
     await lib.getByRole('button', { name: /Overdue/ }).waitFor();
+    await lib.getByRole('button', { name: 'Buy milk', exact: true }).waitFor();
     await shot(page, 'lists');
     await lib.getByRole('tab', { name: 'Quests' }).click();
     await shot(page, 'quests');
@@ -189,6 +207,16 @@ try {
         const { checked, bad } = await lowContrast(page);
         assert.ok(checked > 20, `only ${checked} lines of text found`);
         assert.deepEqual(bad, [], `hard to read in ${scene} at ${width}`);
+      }
+  });
+  await step('every colour is readable in every scene', async () => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    for (const accent of ['cyan', 'pink', 'rose', 'orange'])
+      for (const scene of ['day', 'dusk', 'night']) {
+        await page.evaluate(([a, s]) => Object.assign(document.documentElement.dataset, { accent: a, scene: s }), [accent, scene]);
+        await page.waitForTimeout(160);
+        await shot(page, `colour-${accent}-${scene}`);
+        assert.deepEqual((await lowContrast(page)).bad, [], `${accent} in ${scene}`);
       }
   });
   await step('the flag finishes the quest, Undo brings it back', async () => {

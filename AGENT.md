@@ -1,6 +1,6 @@
 # Working on TabQuest
 
-TabQuest is a new tab page built around the **quest**: something to finish, with its tabs, its steps and a next step. Every feature should help someone park work or pick it back up. No streaks, points or badges.
+TabQuest is a new tab page built around the **quest**: something to finish, with its tabs, its steps and a next step. Every feature should help someone put work down or pick it back up. No streaks, points or badges.
 
 ## Commands
 
@@ -15,7 +15,7 @@ TabQuest is a new tab page built around the **quest**: something to finish, with
 | --- | --- |
 | `src/storage` | Record types and checks (`schema.ts`), the only way to save (`db.ts`), backup |
 | `src/migration` | Moves 1.x data over. `v1.ts` converts, `run.ts` saves and verifies |
-| `src/features/quests` | Quest rules (`model.ts`), parking and resuming tabs (`tabs.ts`) |
+| `src/features/quests` | Quest rules (`model.ts`), saving and resuming tabs (`tabs.ts`) |
 | `src/features/library` | Bookmarks, notes, lists |
 | `src/features/home`, `settings` | The page itself |
 | `src/ui` | Shared controls. Use these instead of making new ones |

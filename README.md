@@ -41,10 +41,10 @@ Then load `dist/` as an unpacked extension.
 
 ## Features
 
-- **Quests**: a goal with its tabs, steps and notes. Park tabs from the page, the toolbar, right-click or `Alt+Q`, and resume them in one click.
+- **Quests**: a goal with its tabs, steps and notes. Save open tabs into it from the page, the toolbar, right-click or `Alt+Q`, and bring them back in one click.
 - **Search**: the web, your quests, bookmarks, notes and tasks from one box. Type `tq` in the address bar to jump to a quest.
-- **Library**: bookmarks, notes (plain, markdown, code) and task lists with reminders.
-- **Scenes**: day, dusk and night, following the clock, or your own photo.
+- **Library**: bookmarks, notes (plain, markdown, code) and task lists with reminders. Type `Call mum tomorrow 5pm` and the date is set.
+- **Scenes**: day, dusk and night, following the clock, in your own colour or over your own photo.
 - **Focus timer**, favourite sites, and weather if you set a city.
 - **Your data is yours**: stored in your browser only, with one-click backup and restore.
 
@@ -56,7 +56,7 @@ React, TypeScript, Tailwind CSS, Vite and Vitest. See [AGENT.md](AGENT.md) for h
 
 Nothing is contacted on a new install. Two features do, only when turned on:
 - **Weather**: sends the city name to a small open source [Val Town](https://www.val.town/x/TabQuest/weatherAPI) endpoint.
-- **Real site icons**: asks Google's favicon service for each site's icon. This stays on for people updating from 1.x, who already had it.
+- **Real site icons**: asks Google's favicon service for each site's icon. This stays on for people updating from 1.x, who already had it. It is never used for tabs saved in a quest.
 
 ## Contributing
 

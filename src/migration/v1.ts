@@ -1,4 +1,5 @@
 import type {
+  Accent,
   Collection,
   DockItem,
   Engine,
@@ -46,6 +47,15 @@ const text = (v: unknown): string =>
   typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '';
 
 /** The favourites v1 showed to people who never opened Settings. */
+/** Colour themes of 1.x that map to a colour here. The rest were the default green. */
+const THEME_ACCENT: Record<string, Accent> = {
+  aurora_borealis: 'cyan',
+  arctic_frost: 'cyan',
+  cyber_neon: 'pink',
+  velvet_rose: 'rose',
+  ember_glow: 'orange',
+};
+
 const V1_DEFAULT_DOCK = [
   { url: 'https://www.notion.com', name: 'Notion' },
   { url: 'https://www.eraser.io', name: 'Eraser' },
@@ -243,6 +253,7 @@ export const convertV1 = (raw: RawV1, now: number): Converted => {
     ...DEFAULT_SETTINGS,
     // All v1 themes were near-black. Keep people in the dark until they choose.
     scene: 'night',
+    accent: THEME_ACCENT[text(s?.theme)] ?? 'scene',
     name: name === 'user_name' ? '' : name,
     engine: ['Google', 'DuckDuckGo', 'Bing'].includes(engine) ? engine : 'Google',
     city: text(s?.weatherLocation),

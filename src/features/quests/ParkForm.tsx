@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { db, useDb } from '../../storage';
 import { Button, Field, Input, Select } from '../../ui/kit';
 import { attempt } from '../../ui/toast';
-import { activeQuests, DEFAULT_STEP, waitingQuests } from './model';
+import type { Quest } from '../../storage/schema';
+import { activeQuests, sentToWaiting, waitingQuests } from './model';
 import { park, type OpenTab } from './tabs';
 
 /** Used by the toolbar popup and by the new tab page. */
-export const ParkForm = ({ tabs, start = null, onDone }: { tabs: OpenTab[]; start?: string | null; onDone: () => void }) => {
+export const ParkForm = ({ tabs, onDone }: { tabs: OpenTab[]; onDone: (pushed?: Quest) => void }) => {
   const s = useDb();
   const quests = [...activeQuests(s), ...waitingQuests(s)];
-  const [questId, setQuestId] = useState<string | null>(start);
+  // Open tabs usually belong to what the person is doing now.
+  const [questId, setQuestId] = useState<string | null>(tabs.length ? (activeQuests(s)[0]?.id ?? null) : null);
   const [title, setTitle] = useState(tabs.length === 1 ? tabs[0]!.title : '');
   const [step, setStep] = useState('');
   const [off, setOff] = useState<Set<number>>(new Set());
@@ -18,9 +20,10 @@ export const ParkForm = ({ tabs, start = null, onDone }: { tabs: OpenTab[]; star
 
   const submit = async () => {
     setBusy(true);
-    const ok = await attempt(park(db, { questId, title, step, tabs: chosen }));
+    let pushed: Quest | undefined;
+    const ok = await attempt(park(db, { questId, title, step, tabs: chosen }).then((change) => (pushed = sentToWaiting(change))));
     setBusy(false);
-    if (ok) onDone();
+    if (ok) onDone(pushed);
   };
 
   return (
@@ -32,7 +35,7 @@ export const ParkForm = ({ tabs, start = null, onDone }: { tabs: OpenTab[]; star
       }}
     >
       {quests.length > 0 && (
-        <Field label="Park in">
+        <Field label="Save to">
           {(id) => (
             <Select id={id} value={questId ?? ''} onChange={(e) => setQuestId(e.target.value || null)}>
               <option value="">A new quest</option>
@@ -50,7 +53,7 @@ export const ParkForm = ({ tabs, start = null, onDone }: { tabs: OpenTab[]; star
           {(id) => <Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Compare laptops for work" required autoFocus />}
         </Field>
       )}
-      <Field label="What is the very next step?" hint={questId ? 'Optional. Goes to the top of the quest.' : `Left empty, it says “${DEFAULT_STEP}”.`}>
+      <Field label="What is the very next step?" hint={questId ? 'Optional. Goes to the top of the quest.' : 'Optional. This is what you will see on every new tab.'}>
         {(id) => <Input id={id} value={step} onChange={(e) => setStep(e.target.value)} placeholder="Check battery tests for the top two" />}
       </Field>
       {tabs.length > 1 && (
@@ -74,7 +77,7 @@ export const ParkForm = ({ tabs, start = null, onDone }: { tabs: OpenTab[]; star
         </fieldset>
       )}
       <Button type="submit" look="main" disabled={busy || (tabs.length > 0 && !chosen.length)}>
-        {!tabs.length ? 'Start quest' : chosen.length === 1 ? 'Park and close tab' : `Park and close ${chosen.length} tabs`}
+        {!tabs.length ? 'Start quest' : chosen.length === 1 ? 'Save and close tab' : `Save and close ${chosen.length} tabs`}
       </Button>
     </form>
   );

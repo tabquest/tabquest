@@ -4,7 +4,8 @@ import { ext, isWebUrl } from '../../platform/browser';
 import { db, useDb } from '../../storage';
 import type { State } from '../../storage/db';
 import type { Engine } from '../../storage/schema';
-import { act, attempt } from '../../ui/toast';
+import { attempt } from '../../ui/toast';
+import { bringToFront } from './actions';
 import { findQuests, makeCurrent, nextStep } from '../quests/model';
 import { resume } from '../quests/tabs';
 import type { LibraryTab } from '../library/Library';
@@ -42,8 +43,8 @@ export const search = (s: State, text: string, open: (tab: LibraryTab, id: strin
       key: q.id,
       kind: 'Quest',
       title: q.title,
-      detail: nextStep(q)?.text ?? 'Finished',
-      go: () => void (q.tabs.length ? attempt(resume(db, q)) : act(makeCurrent(q.id))),
+      detail: nextStep(q)?.text ?? (q.status === 'done' ? 'Finished' : 'No next step yet'),
+      go: () => void (q.tabs.length ? attempt(resume(db, q)) : bringToFront(makeCurrent(q.id))),
     })),
     ...Object.values(s.link).filter((l) => match(l.title, l.url, ...l.tags)).slice(0, 4).map((l): Hit => ({
       key: l.id,
@@ -76,9 +77,14 @@ export const SearchBox = ({ inputRef, onOpen }: { inputRef: RefObject<HTMLInputE
   const [at, setAt] = useState(-1);
   const [focused, setFocused] = useState(false);
   const query = text.trim();
+  const goToWeb = () => {
+    if (looksLikeAddress(query)) location.assign(/^https?:/i.test(query) ? query : `https://${query}`);
+    else void attempt(webSearch(query, s.settings.engine));
+  };
   const hits: Hit[] = query
     ? [
         ...search(s, query, onOpen),
+        { key: 'web', kind: 'Web', title: looksLikeAddress(query) ? `Go to ${query}` : usesBrowserEngine ? `Search the web for “${query}”` : `Search ${s.settings.engine} for “${query}”`, detail: 'Enter', go: goToWeb },
         { key: 'yt', kind: 'Web', title: `Search YouTube for “${query}”`, detail: '', go: () => location.assign(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`) },
       ]
     : [];
@@ -86,17 +92,14 @@ export const SearchBox = ({ inputRef, onOpen }: { inputRef: RefObject<HTMLInputE
     if (hit) {
       setText('');
       hit.go();
-    } else if (query) {
-      if (looksLikeAddress(query)) location.assign(/^https?:/i.test(query) ? query : `https://${query}`);
-      else void attempt(webSearch(query, s.settings.engine));
-    }
+    } else if (query) goToWeb();
   };
   const open = focused && hits.length > 0;
   return (
     <div className="relative w-full">
       <form
         role="search"
-        className="flex items-center rounded-xl border border-line bg-card pr-1.5 pl-4 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent"
+        className="flex items-center rounded-xl border border-line bg-card pr-1.5 pl-4 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-(--focus)"
         onSubmit={(e) => {
           e.preventDefault();
           pick(hits[at]);
