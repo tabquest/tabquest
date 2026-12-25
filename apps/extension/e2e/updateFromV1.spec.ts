@@ -368,3 +368,46 @@ test('a move that fails is never taken for a new install, and the next tab finis
     await unlucky.dispose();
   }
 });
+
+test('nearly full 1.x storage moves completely', async () => {
+  const heavy = new ExtensionBrowser();
+  try {
+    installVersion1(heavy.extensionDir);
+    await heavy.launch();
+    const old = await heavy.context.newPage();
+    await old.goto(heavy.newTabUrl());
+    await old.waitForTimeout(500);
+    await old.evaluate(() => {
+      const make = (count: number, item: (index: number) => object) =>
+        JSON.stringify(Array.from({ length: count }, (_, index) => item(index)));
+      const content = 'ünï “note” 日本 '.repeat(180);
+      localStorage.setItem(
+        'notesManager',
+        make(1300, (index) => ({ id: `n${index}`, heading: `N${index}`, content, type: 'note' })),
+      );
+      localStorage.setItem(
+        'bookmarks',
+        make(3000, (index) => ({ id: index, title: `B${index}`, url: `https://x${index}.example/` })),
+      );
+      // 1.x could give several tasks the same id.
+      localStorage.setItem(
+        'tasks',
+        make(1500, (index) => ({ id: 5, title: `T${index}`, folder: 'today' })),
+      );
+    });
+    const before = await readV1Storage(old);
+    assert.ok(before.length > 3_500_000, 'the browser allows about 5 million characters');
+    await heavy.close();
+    heavy.installBuild();
+    await heavy.launch();
+    const updated = await heavy.openPage();
+    await updated.getByText('with all your data').waitFor({ timeout: 20_000 });
+    const keys = Object.keys(await readStorage(updated));
+    const count = (kind: string) => keys.filter((key) => key.startsWith(`${kind}:`)).length;
+    assert.deepEqual([count('note'), count('link'), count('task')], [1300, 3000, 1500]);
+    assert.equal(await readV1Storage(updated), before);
+    assert.deepEqual(heavy.errors, []);
+  } finally {
+    await heavy.dispose();
+  }
+});
