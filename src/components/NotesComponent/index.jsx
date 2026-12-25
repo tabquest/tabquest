@@ -227,8 +227,9 @@ const NotesComponent = () => {
 
         if (!selectedNote) return;
 
+        // Only what was edited: another tab may have changed the rest.
         const updatedNote = {
-            ...selectedNote,
+            id: selectedNote.id,
             heading: formData.heading,
             content: formData.content,
             tags,

@@ -1,3 +1,5 @@
+import { rebaseDraft } from '../utils/rebaseDraft';
+
 // Each openTab() is a separate copy of the app, like a second browser tab.
 const openTab = () => {
   let tab;
@@ -54,8 +56,25 @@ test('a note deleted in one tab while edited in the other keeps the edit', () =>
   localStorage.setItem('notesManager', JSON.stringify([note('n')]));
   const [a, b] = [openTab(), openTab()];
   a.store.dispatch(a.notes.deleteNote('n'));
-  b.store.dispatch(b.notes.updateNote({ ...note('n'), content: 'long text' }));
+  b.store.dispatch(b.notes.setSelectedNote(note('n')));
+  b.store.dispatch(b.notes.updateNote({ id: 'n', content: 'long text' }));
   expect(saved('notesManager')).toEqual([{ ...note('n'), content: 'long text' }]);
+});
+
+test('saving a note keeps a star added in another tab', () => {
+  localStorage.setItem('notesManager', JSON.stringify([note('n')]));
+  const [a, b] = [openTab(), openTab()];
+  a.store.dispatch(a.notes.setSelectedNote(note('n')));
+  b.store.dispatch(b.notes.toggleStarred('n'));
+  a.store.dispatch(a.notes.updateNote({ id: 'n', content: 'new text' }));
+  expect(saved('notesManager')).toEqual([{ ...note('n'), content: 'new text', starred: true }]);
+});
+
+test('settings being typed survive a change from another tab', () => {
+  const before = { userName: 'Ann', theme: 'dark', socialProfiles: { github: '' }, bookmarks: [{ name: 'A' }] };
+  const draft = { ...before, userName: 'Anna', socialProfiles: { github: 'typed' } };
+  const after = { ...before, theme: 'light', bookmarks: [{ name: 'B' }] };
+  expect(rebaseDraft(draft, before, after)).toEqual({ ...draft, theme: 'light', bookmarks: [{ name: 'B' }] });
 });
 
 test('opening the app changes no saved task, note or bookmark', () => {

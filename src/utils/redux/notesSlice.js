@@ -42,12 +42,12 @@ const notesSlice = createSlice({
       saveToStorage(state.items);
     },
     updateNote: (state, action) => {
-      const index = state.items.findIndex(note => note.id === action.payload.id);
-      if (index !== -1) {
-        state.items[index] = action.payload;
+      const note = state.items.find(note => note.id === action.payload.id);
+      if (note) {
+        Object.assign(note, action.payload);
       } else {
         // Deleted in another tab while it was being edited here: keep the text.
-        state.items.push(action.payload);
+        state.items.push({ ...state.selectedNote, ...action.payload });
       }
       saveToStorage(state.items);
     },

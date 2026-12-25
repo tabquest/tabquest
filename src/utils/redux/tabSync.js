@@ -27,6 +27,7 @@ const refresh = (dispatch, slice) => {
 };
 
 // Before a change, take in what other tabs saved. The change is then applied to that.
+// Tabs of one extension share a thread, so no other tab can save between the two.
 export const tabSyncMiddleware = () => (next) => (action) => {
     const slice = String(action.type).split('/')[0];
     if (!KEYS[slice]) return next(action);
