@@ -137,14 +137,17 @@ export const ThemeTab = () => {
           )}
         </div>
         {settings.photo && (
-          <div className="mt-4 flex items-center gap-4">
-            <span>Blur</span>
+          <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+            <span className="whitespace-nowrap">Blur</span>
             <SavedSlider
               label="Photo blur"
               max={40}
               value={look.photoBlur}
               onSave={(photoBlur) => void updateLook({ photoBlur })}
             />
+            <span className="w-10 text-right text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+              {look.photoBlur} px
+            </span>
           </div>
         )}
       </Section>

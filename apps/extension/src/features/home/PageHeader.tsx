@@ -32,7 +32,10 @@ export const PageHeader = ({ onSaveTabs, onShowNews, children }: PageHeaderProps
       )}
     >
       <div
-        className={cn('on-sky flex flex-wrap items-center gap-x-6 gap-y-2', isCentred && 'flex-col gap-1')}
+        className={cn(
+          'on-sky flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2',
+          isCentred && 'justify-center max-sm:flex-col sm:gap-x-6',
+        )}
       >
         {!hidden.includes('clock') && <Clock isCentred={isCentred} />}
         <Weather />

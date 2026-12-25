@@ -131,6 +131,9 @@ test('save tabs: the current quest is offered, tabs close, resume brings them ba
   const [a, b] = [await browser.context.newPage(), await browser.context.newPage()];
   await a.goto(browser.siteUrl('one'));
   await b.goto(browser.siteUrl('two'));
+  await b.evaluate(() => {
+    document.title = 'A long article title '.repeat(15);
+  });
   await page.bringToFront();
   await page.getByRole('button', { name: 'Save open tabs here' }).click();
   assert.equal(
@@ -139,6 +142,12 @@ test('save tabs: the current quest is offered, tabs close, resume brings them ba
   );
   await page.getByLabel('Save to').selectOption({ label: 'A new quest' });
   await page.getByLabel('What are you trying to finish?').fill('Read both pages');
+  assert.ok(
+    await page
+      .getByRole('dialog')
+      .locator('header + div')
+      .evaluate((e) => e.scrollWidth <= e.clientWidth),
+  );
   await takeShot(page, 'save-tabs');
   // It moves on while the form is open: the new address must be the one that is saved.
   await b.goto(browser.siteUrl('three'));

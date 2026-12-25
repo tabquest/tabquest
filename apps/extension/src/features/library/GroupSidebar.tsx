@@ -74,10 +74,15 @@ const GroupRow = ({ kind, group, count, isSelected, onSelect, onDelete }: GroupR
         <span className="text-sm text-muted-foreground">{count}</span>
       </button>
       <span className="hidden group-focus-within:flex group-hover:flex">
-        <IconButton size="icon-sm" label={`Rename ${group.title}`} onClick={() => setNewTitle(group.title)}>
+        <IconButton
+          size="icon-sm"
+          className="tip-end"
+          label={`Rename ${group.title}`}
+          onClick={() => setNewTitle(group.title)}
+        >
           <Pencil size={15} />
         </IconButton>
-        <IconButton size="icon-sm" label={`Delete ${group.title}`} onClick={onDelete}>
+        <IconButton size="icon-sm" className="tip-end" label={`Delete ${group.title}`} onClick={onDelete}>
           <Trash2 size={15} />
         </IconButton>
       </span>
@@ -148,7 +153,7 @@ export const GroupSidebar = (props: GroupSidebarProps) => {
   };
 
   return (
-    <div className="grid content-start gap-0.5">
+    <div className="grid grid-cols-1 content-start gap-0.5">
       {builtIn.map(({ id, name, count, warn }) => (
         <button
           key={id}

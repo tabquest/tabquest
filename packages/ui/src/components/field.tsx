@@ -10,7 +10,7 @@ export interface FieldProps {
 export const Field = ({ label, hint, children }: FieldProps) => {
   const id = useId();
   return (
-    <div data-slot="field" className="grid content-start gap-1.5">
+    <div data-slot="field" className="grid min-w-0 grid-cols-1 content-start gap-1.5">
       <label htmlFor={id} className="text-[0.9375rem] font-medium">
         {label}
       </label>

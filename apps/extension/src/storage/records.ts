@@ -82,11 +82,11 @@ export type SearchEngine = (typeof SEARCH_ENGINES)[number];
 export const SOCIAL_NETWORKS = ['linkedin', 'github', 'twitter', 'instagram', 'reddit'] as const;
 export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
 export const PALETTES = [
+  'violet',
   'alpine',
   'forest',
   'ember',
   'rose',
-  'violet',
   'lagoon',
   'dune',
   'graphite',
@@ -137,13 +137,13 @@ export interface Look {
   hidden: Widget[];
 }
 export const DEFAULT_LOOK: Look = {
-  palette: 'alpine',
+  palette: PALETTES[0],
   hue: 200,
   accentHue: 150,
   glass: 'frosted',
   corners: 'soft',
   mountains: true,
-  photoBlur: 0,
+  photoBlur: 2,
   font: 'figtree',
   headingFont: 'same',
   ownFont: '',

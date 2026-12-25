@@ -44,6 +44,9 @@ test('the welcome is three pages, then the tour, once', async () => {
   await next.click();
   await page.getByRole('dialog').getByLabel('Quest').waitFor();
   await next.click();
+  const firstTheme = page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio').first();
+  await expect(firstTheme).toHaveAccessibleName('Violet');
+  await expect(firstTheme).toBeChecked();
   await page.getByText('Forest', { exact: true }).click();
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--h') === '168');
   await page.getByText('Alpine', { exact: true }).click();
@@ -64,7 +67,11 @@ test('day and year in progress are on from the start; nothing is marked "New" on
 test('a new install shows one question, no move notice, and saves no v1 keys', async () => {
   await page.getByRole('heading', { name: 'What are you working on?' }).waitFor();
   assert.equal(await page.getByText('with all your data').count(), 0);
-  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), ['tq2:look', 'tq2:scene']);
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), [
+    'tq2:look',
+    'tq2:scene',
+    'tq2:weather',
+  ]);
   await takeShot(page, 'fresh');
 });
 
@@ -90,7 +97,27 @@ test('quick entry stays available at the end of a long task list', async () => {
   await plan.getByText('No tasks for today').waitFor();
 });
 
-test('contacts no server until asked', async () => {
+test('Chennai is shown on first run and clearing it turns off weather requests', async () => {
+  await page.getByText('Chennai', { exact: true }).waitFor();
+  await page.getByText('29°', { exact: true }).waitFor();
+  await page.route('https://tabquest.val.run/**', (route) => route.fulfill({ json: {} }), { times: 1 });
+  await page.route('https://api.open-meteo.com/**', (route) =>
+    route.fulfill({
+      json: { current: { temperature_2m: 26.2 } },
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  );
+  await page.evaluate(() => localStorage.removeItem('tq2:weather'));
+  await page.reload();
+  await page.getByText('26°', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Weather by Open-Meteo' }).waitFor();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const city = page.getByLabel('Weather city');
+  await expect(city).toHaveValue('Chennai');
+  await city.clear();
+  await city.press('Enter');
+  await page.getByText('Chennai', { exact: true }).waitFor({ state: 'detached' });
+  await page.evaluate(() => localStorage.removeItem('tq2:weather'));
   const calls: string[] = [];
   page.on('request', (request) => {
     if (/^https?:/.test(request.url())) calls.push(request.url());
@@ -117,19 +144,33 @@ test('"Not now" leaves a plain search page, and a quest can still be started', a
 test('favourites: suggestion, bad address refused, javascript: refused, drag to reorder', async () => {
   await page.getByRole('button', { name: 'Edit favourites' }).click();
   const box = page.getByRole('dialog');
-  await box.getByRole('button', { name: 'Gmail' }).click();
-  await box.getByRole('button', { name: 'GitHub' }).click();
+  const rows = box.getByRole('listitem');
+  await expect(rows).toHaveCount(5);
+  await box.getByRole('button', { name: 'Claude', exact: true }).click();
+  await box.getByRole('button', { name: 'Edit Claude' }).click();
+  await box.getByLabel('Name', { exact: true }).fill('Work');
+  await box.getByLabel('Address').fill('work.example');
+  await box.getByRole('button', { name: 'Save changes' }).click();
+  await rows.filter({ hasText: 'work.example' }).dragTo(rows.first());
+  await expect(rows.first()).toContainText('Work');
+  await box.getByRole('button', { name: 'Move Work down' }).click();
+  await expect(rows.first()).toContainText('Gmail');
+  assert.ok(await box.locator('header + div').evaluate((e) => e.scrollWidth <= e.clientWidth));
   await box.getByLabel('Address').fill('javascript:alert(1)');
   await box.getByRole('button', { name: 'Add', exact: true }).click();
   await box.getByText('not a web address').waitFor();
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('[role="dialog"]')); // Gone from the page, not just hidden.
   const nav = page.getByRole('navigation');
+  await expect(nav.getByRole('link', { name: 'Work' })).toHaveAttribute('href', 'https://work.example');
   await nav.getByRole('link', { name: 'GitHub' }).dragTo(nav.getByRole('link', { name: 'Gmail' }));
   await waitUntil(
     'GitHub first',
     async () => (await nav.getByRole('link').first().getAttribute('aria-label')) === 'GitHub',
   );
+  await page.reload();
+  await expect(nav.getByRole('link').first()).toHaveAccessibleName('GitHub');
+  await expect(nav.getByRole('link', { name: 'Work' })).toHaveAttribute('href', 'https://work.example');
 });
 
 test('a due reminder shows on the page and on the badge, and clears when dismissed', async () => {
@@ -301,6 +342,12 @@ test('own photo: saved small, shown after reload, removable; a non-picture is re
   await page.getByText('not a picture').waitFor();
   await pick.setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: png });
   await page.getByRole('button', { name: 'Remove photo' }).waitFor();
+  await expect(page.getByLabel('Photo blur')).toHaveValue('2');
+  assert.ok(
+    await page
+      .getByText('Blur', { exact: true })
+      .evaluate((e) => e.clientHeight <= parseFloat(getComputedStyle(e).lineHeight) + 1),
+  );
   await page.reload();
   await page.locator('[style*="blob:"]').waitFor({ state: 'attached' });
   for (const look of ['Day', 'Dusk', 'Night']) {
@@ -384,7 +431,7 @@ test("resuming while on one of the quest's pages keeps that page and opens the m
   await page.evaluate(() => chrome.storage.local.remove('quest:two'));
 });
 
-test('weather: asks only after a city is set, reads the answer, keeps it for the next tab', async () => {
+test('weather: changing the city requests one reading and keeps it for the next tab', async () => {
   let asked = 0;
   await page.route('https://tabquest.val.run/**', (route) => {
     asked++;
@@ -415,6 +462,19 @@ test('extreme content: long words, 12 steps, 40 tasks, 1000 bookmarks', async ()
   const steps = Array.from({ length: 12 }, (_, i) => ({ id: `s${i}`, text: `${i} ${long}`, done: i < 3 }));
   items['quest:q1'] = makeQuest('q1', { title: long, rank: -99, note: long, steps });
   await writeStorage(page, items);
+  await page.getByRole('button', { name: 'Library', exact: true }).click();
+  const library = page.getByRole('dialog', { name: 'Library' });
+  await library.getByRole('tab', { name: 'Bookmarks' }).click();
+  await library.getByRole('link').first().waitFor();
+  for (const width of [1920, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(
+      await library.locator('header + div').evaluate((e) => e.scrollWidth <= e.clientWidth),
+      `Library overflows at ${width}`,
+    );
+  }
+  await page.keyboard.press('Escape');
+  await library.waitFor({ state: 'detached' });
   for (const width of [1366, 800]) {
     await page.setViewportSize({ width, height: 768 });
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

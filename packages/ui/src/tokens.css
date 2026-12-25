@@ -70,9 +70,9 @@
 /* Night, and whatever the other two scenes do not change. */
 :root {
   color-scheme: dark;
-  --h: 245;
-  --glow: 58;
-  --c: 1;
+  --h: 293;
+  --glow: 25;
+  --c: 1.1;
   --accent-h: var(--glow);
   --accent-c: var(--c);
 
@@ -244,6 +244,36 @@
   }
 }
 
+/* Keep the light in the open sky between the cards and the edge of the window. */
+.sky-light {
+  position: absolute;
+  right: max(1.25rem, 25vw - 18rem);
+  top: 23%;
+  translate: 50% -50%;
+  width: clamp(1.55rem, 25vw - 18rem, 3.6rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--sun);
+  background: linear-gradient(var(--snow), currentColor);
+  box-shadow:
+    0 0 2rem color-mix(in oklab, currentColor 50%, transparent),
+    0 0 5rem 1rem color-mix(in oklab, currentColor 25%, transparent);
+
+  &[data-light="dusk"] {
+    top: 37%;
+  }
+  &[data-light="night"] {
+    background:
+      radial-gradient(circle at 28% 64%, var(--snow) 0 8%, transparent 9%),
+      radial-gradient(circle at 46% 79%, var(--snow) 0 4%, transparent 5%),
+      radial-gradient(circle at 72% 30%, var(--snow) 0 5%, transparent 6%),
+      linear-gradient(145deg, currentColor 30%, var(--snow));
+  }
+  @media (width < 64rem) {
+    display: none;
+  }
+}
+
 /* A small name on hover or keyboard focus: <button class="tip" aria-label="Edit"> */
 @utility tip {
   position: relative;
@@ -261,6 +291,9 @@
     font-size: 14px;
     font-weight: 500;
     line-height: 1.2;
+    max-width: min(14rem, 65vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     pointer-events: none;
     visibility: hidden;

@@ -2,6 +2,17 @@ import type { AppState, Decide } from '@/storage/database';
 import { newRecordBase } from '@/storage/identity';
 import type { DockItem } from '@/storage/records';
 
+export const STARTER_SITES = [
+  { name: 'Gmail', url: 'https://mail.google.com' },
+  { name: 'Calendar', url: 'https://calendar.google.com' },
+  { name: 'Drive', url: 'https://drive.google.com' },
+  { name: 'GitHub', url: 'https://github.com' },
+  { name: 'YouTube', url: 'https://youtube.com' },
+];
+
+export const starterSites = (): DockItem[] =>
+  STARTER_SITES.map((site, rank) => ({ ...newRecordBase(), ...site, rank }));
+
 export const favouriteSites = (state: AppState): DockItem[] =>
   Object.values(state.dock).sort((a, b) => a.rank - b.rank);
 
@@ -10,6 +21,13 @@ export const addFavouriteSite =
   (state) => ({
     put: { dock: [{ ...newRecordBase(), name, url, rank: (favouriteSites(state).at(-1)?.rank ?? -1) + 1 }] },
   });
+
+export const editFavouriteSite =
+  (id: string, name: string, url: string): Decide =>
+  (state) => {
+    const site = state.dock[id];
+    return site ? { put: { dock: [{ ...site, name, url }] } } : null;
+  };
 
 export const moveFavouriteSite =
   (id: string, index: number): Decide =>

@@ -27,15 +27,17 @@ const TabPicker = ({ tabs, skippedIds, onChange }: TabPickerProps) => {
     onChange(next);
   };
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="mb-1 font-semibold">
         {tabs.length - skippedIds.size} of {tabs.length} tabs
       </legend>
-      <div className="max-h-48 overflow-y-auto rounded-md bg-muted p-1.5">
+      <div className="max-h-[13.25rem] overflow-y-auto rounded-md bg-muted p-1.5">
         {tabs.map((tab) => (
           <label key={tab.id} className="flex cursor-pointer items-center gap-3 min-h-10 px-2">
             <Checkbox checked={!skippedIds.has(tab.id)} onChange={() => toggle(tab.id)} />
-            <span className="truncate">{tab.title}</span>
+            <span className="min-w-0 truncate" title={tab.title}>
+              {tab.title}
+            </span>
           </label>
         ))}
       </div>
@@ -78,7 +80,7 @@ export const SaveTabsForm = ({ tabs, onDone }: SaveTabsFormProps) => {
   };
 
   return (
-    <form className="grid gap-4" onSubmit={(event) => void save(event)}>
+    <form className="grid grid-cols-1 gap-4" onSubmit={(event) => void save(event)}>
       {tabs.length > 0 && quests.length > 0 && (
         <Field label="Save to">
           {(id) => (

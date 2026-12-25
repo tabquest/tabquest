@@ -1,7 +1,8 @@
+import { starterSites } from '@/domain/favouriteSites';
 import type { StorageArea, StoredItems } from '@/storage/area';
 import type { Lock } from '@/storage/database';
 import { parseRecordKey, recordKey } from '@/storage/recordKeys';
-import type { MigrationReport, RecordKind } from '@/storage/records';
+import { DEFAULT_SETTINGS, type MigrationReport, type RecordKind } from '@/storage/records';
 import { parseMeta, parseRecord } from '@/storage/validation';
 import { convertV1, V1_DATA_KEYS, V1_MARKER_KEYS } from './convertV1';
 import type { RawV1 } from './v1Reader';
@@ -53,13 +54,21 @@ export const migrateV1 = (
     const meta = parseMeta(before.meta);
     if (meta.migration) return meta.migration;
 
-    const finish = async (migration: MigrationReport) => {
-      await area.set({ meta: { ...meta, migration } });
+    const finish = async (migration: MigrationReport, initial: StoredItems = {}) => {
+      await area.set({ ...initial, meta: { ...meta, migration } });
       return migration;
     };
 
     const raw = readRawV1(v1);
-    if (!Object.keys(raw).length) return finish(nothingToMove(now));
+    if (!Object.keys(raw).length) {
+      // Seed only a new profile, in the same write as the one-time migration marker.
+      const initial: StoredItems = {};
+      if (!Object.keys(before).length) {
+        initial.settings = { ...DEFAULT_SETTINGS, city: 'Chennai' };
+        for (const site of starterSites()) initial[recordKey('dock', site.id)] = site;
+      }
+      return finish(nothingToMove(now), initial);
+    }
     if (!(V1_RAW_KEY in before)) await area.set({ [V1_RAW_KEY]: { savedAt: now, values: raw } });
 
     const { records, settings, report } = convertV1(raw, now);

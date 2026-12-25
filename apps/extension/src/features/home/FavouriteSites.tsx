@@ -1,11 +1,10 @@
 import { cn } from '@tabquest/ui/lib/cn';
 import { Pencil, Plus } from 'lucide-react';
-import { useState } from 'react';
-import { applyChange } from '@/actions/applyChange';
-import { favouriteSites, moveFavouriteSite } from '@/domain/favouriteSites';
+import { favouriteSites } from '@/domain/favouriteSites';
 import { isWebUrl } from '@/platform/url';
 import { useAppState } from '@/storage/useAppState';
 import { SiteIcon } from '@/ui/SiteIcon';
+import { useFavouriteDrag } from './useFavouriteDrag';
 
 const ICON =
   'tip block rounded-md transition-transform duration-300 ease-spring hover:-translate-y-1.5 active:scale-95';
@@ -14,7 +13,7 @@ const ICON =
 export const FavouriteSites = ({ onEdit }: { onEdit: () => void }) => {
   const state = useAppState();
   const sites = favouriteSites(state);
-  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const drag = useFavouriteDrag();
   return (
     <nav
       aria-label="Favourite sites"
@@ -26,14 +25,8 @@ export const FavouriteSites = ({ onEdit }: { onEdit: () => void }) => {
           key={site.id}
           href={isWebUrl(site.url) ? site.url : undefined}
           aria-label={site.name}
-          draggable
-          onDragStart={() => setDraggedId(site.id)}
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            event.preventDefault();
-            if (draggedId && draggedId !== site.id) void applyChange(moveFavouriteSite(draggedId, index));
-          }}
-          className={ICON}
+          {...drag(site.id, index)}
+          className={cn(ICON, 'data-drop:ring-2 data-drop:ring-ring')}
         >
           <SiteIcon
             url={site.url}

@@ -47,7 +47,7 @@ export const TaskItem = ({ task, isOverdue, onEdit }: TaskItemProps) => {
       )}
       <IconButton
         label="Delete task"
-        className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+        className="tip-end opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
         onClick={() => void removeWithUndo('task', task, task.title)}
       >
         <Trash2 size={16} />

@@ -9,10 +9,11 @@ import { db } from '@/storage/store';
  */
 export const loadSavedData = async (): Promise<Error | null> => {
   const { meta } = await db.load();
-  if (!ext || meta.migration) return null;
+  if (meta.migration) return null;
   let problem: Error | null = null;
   try {
-    await migrateV1(db.area, localStorage, webLock);
+    // Preview the same first-run defaults in dev without reading the host page's storage.
+    await migrateV1(db.area, ext ? localStorage : { getItem: () => null }, webLock);
   } catch (error) {
     console.error(error);
     problem = error instanceof Error ? error : new Error(String(error));

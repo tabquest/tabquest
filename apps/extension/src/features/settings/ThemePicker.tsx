@@ -3,20 +3,20 @@ import type { CSSProperties } from 'react';
 import { updateLook } from '@/actions/applyChange';
 import { paletteHues } from '@/features/appearance/look';
 import { ridgePath } from '@/features/appearance/ridges';
-import type { Palette } from '@/storage/records';
+import { PALETTES, type Palette } from '@/storage/records';
 import { useAppState } from '@/storage/useAppState';
 
-const THEMES: { palette: Palette; name: string }[] = [
-  { palette: 'alpine', name: 'Alpine' },
-  { palette: 'forest', name: 'Forest' },
-  { palette: 'ember', name: 'Ember' },
-  { palette: 'rose', name: 'Rose' },
-  { palette: 'violet', name: 'Violet' },
-  { palette: 'lagoon', name: 'Lagoon' },
-  { palette: 'dune', name: 'Dune' },
-  { palette: 'graphite', name: 'Graphite' },
-  { palette: 'custom', name: 'Your own' },
-];
+const THEME_NAMES: Record<Palette, string> = {
+  violet: 'Violet',
+  alpine: 'Alpine',
+  forest: 'Forest',
+  ember: 'Ember',
+  rose: 'Rose',
+  lagoon: 'Lagoon',
+  dune: 'Dune',
+  graphite: 'Graphite',
+  custom: 'Your own',
+};
 
 const [FAR, NEAR] = [
   ridgePath([640, 420, 620, 200, 480, 640], 5),
@@ -32,7 +32,7 @@ export const ThemePicker = ({ withCustom = true }: { withCustom?: boolean }) => 
       aria-label="Theme"
       className={cn('grid gap-3', withCustom ? 'grid-cols-3' : 'grid-cols-4')}
     >
-      {THEMES.filter(({ palette }) => withCustom || palette !== 'custom').map(({ palette, name }) => {
+      {PALETTES.filter((palette) => withCustom || palette !== 'custom').map((palette) => {
         const { h, glow, c } = paletteHues({ palette, hue: look.hue });
         return (
           <label key={palette} className="press text-center text-[0.9375rem]">
@@ -52,7 +52,7 @@ export const ThemePicker = ({ withCustom = true }: { withCustom?: boolean }) => 
                 <path fill="var(--near)" d={NEAR} />
               </svg>
             </span>
-            {name}
+            {THEME_NAMES[palette]}
           </label>
         );
       })}

@@ -137,7 +137,7 @@ export const NewTabPage = ({ migrationProblem }: { migrationProblem: Error | nul
   const columns = layout === 'right' ? QUEST_LAST : QUEST_FIRST;
   return (
     <>
-      <Backdrop />
+      <Backdrop hour={hour} />
       <div
         id="home"
         hidden={showsWelcome}

@@ -75,7 +75,7 @@ export const ListsTab = ({ openId }: { openId: string }) => {
   };
 
   return (
-    <div className="grid gap-8 md:grid-cols-[200px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
       <GroupSidebar
         kind="list"
         builtIn={[

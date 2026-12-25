@@ -36,7 +36,7 @@ export const QuestItem = ({ quest, isCurrent, onMakeCurrent, onEdit }: QuestItem
     ) : (
       <Button onClick={onMakeCurrent}>{quest.status === 'done' ? 'Reopen' : 'Make current'}</Button>
     )}
-    <IconButton label={`Edit ${quest.title}`} onClick={onEdit}>
+    <IconButton className="tip-end" label={`Edit ${quest.title}`} onClick={onEdit}>
       <Pencil size={16} />
     </IconButton>
   </li>

@@ -94,7 +94,7 @@ export const Dialog = ({
             className,
           )}
         >
-          <header className={cn('flex items-center gap-2 py-4 pr-4 pl-7', hideHeader && 'sr-only')}>
+          <header className={cn('flex items-center gap-2 py-4 pr-4 pl-5 sm:pl-7', hideHeader && 'sr-only')}>
             <DialogPrimitive.Title className="flex-1 truncate text-xl font-semibold tracking-tight">
               {title}
             </DialogPrimitive.Title>
@@ -105,7 +105,12 @@ export const Dialog = ({
               </IconButton>
             </DialogPrimitive.Close>
           </header>
-          <div className={cn('min-h-0 flex-1 overflow-y-auto px-7 pt-1 pb-7', hideHeader && 'p-0')}>
+          <div
+            className={cn(
+              'min-h-0 min-w-0 flex-1 overflow-y-auto',
+              !hideHeader && 'px-5 pt-1 pb-5 sm:px-7 sm:pb-7',
+            )}
+          >
             {children}
           </div>
           {overlay}

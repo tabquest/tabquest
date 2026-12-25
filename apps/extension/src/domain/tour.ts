@@ -113,7 +113,7 @@ export const TOUR = [
     chapter: 'Finding things',
     target: 'favourites',
     title: 'Favourite sites',
-    text: 'The pencil adds or removes sites. Drag an icon to move it.',
+    text: 'Drag icons to reorder them. Use the pencil to add, edit or remove sites.',
   },
   {
     id: 'library',

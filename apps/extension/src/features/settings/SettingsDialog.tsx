@@ -30,8 +30,12 @@ export const SettingsDialog = ({ startTab = 'general', onClose, onStartTour }: S
     data-tour="settings"
     className="h-[min(35rem,88vh)] w-[min(49rem,calc(100vw-2rem))]"
   >
-    <Tabs defaultValue={startTab} orientation="vertical" className="grid gap-8 sm:grid-cols-[168px_1fr]">
-      <TabsList className="-ml-4 flex-wrap content-start sm:flex-col">
+    <Tabs
+      defaultValue={startTab}
+      orientation="vertical"
+      className="grid grid-cols-1 gap-4 md:grid-cols-[168px_minmax(0,1fr)] md:gap-8"
+    >
+      <TabsList className="content-start max-md:grid max-md:grid-cols-2 md:-ml-4 md:flex-col">
         {SECTIONS.map(({ id, name, Icon }) => (
           <TabsTrigger key={id} value={id}>
             <Icon size={18} /> {name}

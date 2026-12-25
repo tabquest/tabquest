@@ -44,7 +44,7 @@ export const BookmarksTab = () => {
   );
   const isGrid = settings.linkView === 'grid';
   return (
-    <div className="grid gap-8 md:grid-cols-[200px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
       <GroupSidebar
         kind="collection"
         builtIn={[
@@ -60,14 +60,16 @@ export const BookmarksTab = () => {
         restoreGroup={restoreCollection}
       />
       <div>
-        <div className="mb-4 flex gap-2">
+        <div className="mb-4 flex flex-wrap gap-2">
           <Input
+            className="flex-[1_1_12rem]"
             aria-label="Filter"
             placeholder="Find a bookmark"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
           />
           <IconButton
+            className="tip-end"
             label={isGrid ? 'Show as list' : 'Show as grid'}
             onClick={() => void updateSettings({ linkView: isGrid ? 'list' : 'grid' })}
           >
@@ -83,7 +85,10 @@ export const BookmarksTab = () => {
           </EmptyState>
         )}
         <ul
-          className={cn('grid', isGrid ? 'grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3' : 'gap-1')}
+          className={cn(
+            'grid',
+            isGrid ? 'grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3' : 'grid-cols-1 gap-1',
+          )}
         >
           {shown.map((link) => (
             <BookmarkItem

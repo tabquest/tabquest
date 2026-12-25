@@ -14,9 +14,9 @@ const StepsField = ({ steps, onChange }: { steps: Step[]; onChange: (steps: Step
   const rename = (id: string, text: string) =>
     onChange(steps.map((step) => (step.id === id ? { ...step, text } : step)));
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="mb-1 font-semibold">Steps</legend>
-      <div className="grid gap-1.5">
+      <div className="grid grid-cols-1 gap-1.5">
         {steps.map((step, index) => (
           <div key={step.id} className="flex items-center gap-1">
             <Input
@@ -26,6 +26,7 @@ const StepsField = ({ steps, onChange }: { steps: Step[]; onChange: (steps: Step
               onChange={(event) => rename(step.id, event.target.value)}
             />
             <IconButton
+              className="tip-end"
               label={`Remove step ${index + 1}`}
               onClick={() => onChange(steps.filter((other) => other.id !== step.id))}
             >
@@ -53,6 +54,7 @@ const SavedTabs = ({ quest }: { quest: Quest }) => (
             {tab.title || tab.url}
           </span>
           <IconButton
+            className="tip-end"
             label={`Remove ${tab.title}`}
             onClick={() => void applyChange(removeTab(quest.id, tab.url))}
           >
@@ -82,7 +84,7 @@ export const QuestEditor = ({ quest, onClose }: { quest: Quest; onClose: () => v
   };
   return (
     <Dialog title="Edit quest" onClose={onClose}>
-      <form className="grid gap-4" onSubmit={(event) => void save(event)}>
+      <form className="grid grid-cols-1 gap-4" onSubmit={(event) => void save(event)}>
         <Field label="Quest">
           {(id) => <Input id={id} value={title} onChange={(event) => setTitle(event.target.value)} />}
         </Field>

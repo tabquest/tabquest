@@ -43,6 +43,7 @@ export const NoteCard = ({ note, onOpen }: { note: Note; onOpen: () => void }) =
           <Copy size={16} />
         </IconButton>
         <IconButton
+          className="tip-end"
           label="Delete note"
           onClick={() => void removeWithUndo('note', note, note.title || 'note')}
         >

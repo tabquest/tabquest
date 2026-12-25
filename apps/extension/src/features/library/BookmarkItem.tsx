@@ -25,7 +25,7 @@ export const BookmarkItem = ({ link, isGrid, askGoogleForIcon, onEdit }: Bookmar
     <div className="min-w-0 flex-1">
       <a
         href={isWebUrl(link.url) ? link.url : undefined}
-        title={link.url}
+        title={`${link.title}\n${link.url}`}
         className="block truncate font-medium after:absolute after:inset-0"
       >
         {link.title}
@@ -45,7 +45,11 @@ export const BookmarkItem = ({ link, isGrid, askGoogleForIcon, onEdit }: Bookmar
       <IconButton label="Edit" onClick={onEdit}>
         <Pencil size={16} />
       </IconButton>
-      <IconButton label="Delete" onClick={() => void removeWithUndo('link', link, link.title)}>
+      <IconButton
+        className="tip-end"
+        label="Delete"
+        onClick={() => void removeWithUndo('link', link, link.title)}
+      >
         <Trash2 size={16} />
       </IconButton>
     </div>

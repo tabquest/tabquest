@@ -67,6 +67,12 @@ export class ExtensionBrowser {
     await context.route('https://www.google.com/s2/**', (route) =>
       route.fulfill({ contentType: 'image/svg+xml', body: PLACEHOLDER_ICON }),
     );
+    await context.route('https://tabquest.val.run/**', (route) =>
+      route.fulfill({
+        json: { name: 'Chennai', main: { temp: 302.15 } },
+        headers: { 'access-control-allow-origin': '*' },
+      }),
+    );
     context.setDefaultTimeout(5000);
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
     this.launched = { context, worker };

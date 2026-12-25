@@ -22,13 +22,13 @@ export const GeneralSettings = () => {
         on={settings.showSeconds}
         onChange={(showSeconds) => void updateSettings({ showSeconds })}
       />
-      <SettingRow label="Weather city" hint="Only the city name is sent. Empty means no weather.">
+      <SettingRow label="Weather city" hint="Only the city name is sent. Clear it to turn weather off.">
         {(id) => (
           <SavedInput
             id={id}
             className="w-44"
             value={settings.city}
-            placeholder="Chennai"
+            placeholder="Weather off"
             onSave={(city) => updateSettings({ city })}
           />
         )}

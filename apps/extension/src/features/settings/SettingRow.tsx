@@ -12,8 +12,8 @@ export interface SettingRowProps {
 export const SettingRow = ({ label, hint, children }: SettingRowProps) => {
   const id = useId();
   return (
-    <div className="flex min-h-14 items-center justify-between gap-8 py-2">
-      <div>
+    <div className="flex min-h-14 items-center justify-between gap-3 py-2">
+      <div className="min-w-0">
         <label htmlFor={id} className="font-medium">
           {label}
         </label>

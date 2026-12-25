@@ -42,7 +42,7 @@ export const TaskEditor = ({ task, onClose }: { task: Task; onClose: () => void 
         <Field label="Task">
           {(id) => <Input id={id} value={title} onChange={(event) => setTitle(event.target.value)} />}
         </Field>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Date">
             {(id) => (
               <Input id={id} type="date" value={date} onChange={(event) => setDate(event.target.value)} />
