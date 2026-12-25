@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@import "@tabquest/ui/tokens.css";
+@plugin "@tailwindcss/typography";
+@source "../../../packages/ui/src";
+
+@custom-variant tall (@media (min-height: 720px));
+
+/* Outside any layer on purpose: Chrome gives extension pages a small default font that beats layered rules. */
+body {
+  @apply bg-background font-sans text-base wrap-anywhere text-foreground;
+}
+
+/* On the person's own picture only the strongest text colour is safe, and pills must not lighten it. */
+:root[data-photo] #home {
+  --muted-foreground: var(--foreground);
+  --destructive: var(--foreground);
+  --brand: var(--foreground);
+  --brand-foreground: var(--background);
+  --secondary: color-mix(in srgb, var(--background) 45%, transparent);
+}

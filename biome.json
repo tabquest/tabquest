@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.md", "!pnpm-lock.yaml", "!public/_locales", "!manifests", "!.github"]
+    "includes": ["**", "!**/*.md", "!pnpm-lock.yaml", "!**/public/_locales", "!**/manifests", "!.github"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -48,12 +48,20 @@
       "suspicious": {
         "noExplicitAny": "error",
         "noImportCycles": "error"
+      },
+      "a11y": {
+        "noLabelWithoutControl": {
+          "level": "error",
+          "options": {
+            "inputComponents": ["Checkbox", "Switch"]
+          }
+        }
       }
     }
   },
   "overrides": [
     {
-      "includes": ["*.config.ts"],
+      "includes": ["**/*.config.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -63,7 +71,7 @@
       }
     },
     {
-      "includes": ["tests/**"],
+      "includes": ["**/tests/**"],
       "linter": {
         "rules": {
           "style": {
@@ -73,7 +81,7 @@
       }
     },
     {
-      "includes": ["src/platform/**"],
+      "includes": ["apps/extension/src/platform/**"],
       "linter": {
         "rules": {
           "style": {
@@ -101,7 +109,7 @@
       }
     },
     {
-      "includes": ["src/storage/**"],
+      "includes": ["apps/extension/src/storage/**"],
       "linter": {
         "rules": {
           "style": {
@@ -128,7 +136,7 @@
       }
     },
     {
-      "includes": ["src/domain/**", "src/migration/**"],
+      "includes": ["apps/extension/src/domain/**", "apps/extension/src/migration/**"],
       "linter": {
         "rules": {
           "style": {
@@ -148,7 +156,7 @@
       }
     },
     {
-      "includes": ["src/ui/**"],
+      "includes": ["apps/extension/src/ui/**"],
       "linter": {
         "rules": {
           "style": {
@@ -175,7 +183,7 @@
       }
     },
     {
-      "includes": ["src/actions/**"],
+      "includes": ["apps/extension/src/actions/**"],
       "linter": {
         "rules": {
           "style": {
@@ -195,7 +203,7 @@
       }
     },
     {
-      "includes": ["src/features/**"],
+      "includes": ["apps/extension/src/features/**"],
       "linter": {
         "rules": {
           "style": {
@@ -215,7 +223,7 @@
       }
     },
     {
-      "includes": ["src/background/**"],
+      "includes": ["apps/extension/src/background/**"],
       "linter": {
         "rules": {
           "style": {
@@ -235,11 +243,26 @@
       }
     },
     {
-      "includes": ["e2e/**"],
+      "includes": ["**/e2e/**"],
       "linter": {
         "rules": {
           "performance": {
             "useDomNodeTextContent": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/ui/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useFilenamingConvention": {
+              "level": "error",
+              "options": {
+                "filenameCases": ["kebab-case", "camelCase", "PascalCase"]
+              }
+            }
           }
         }
       }

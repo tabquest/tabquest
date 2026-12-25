@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "@tabquest/ui/tokens.css";
+@source "../../../packages/ui/src";
+
+body {
+  @apply min-h-screen font-sans text-foreground;
+  background: var(--sky) fixed;
+}
