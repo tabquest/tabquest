@@ -71,10 +71,17 @@ test('saving a note keeps a star added in another tab', () => {
 });
 
 test('settings being typed survive a change from another tab', () => {
-  const before = { userName: 'Ann', theme: 'dark', socialProfiles: { github: '' }, bookmarks: [{ name: 'A' }] };
-  const draft = { ...before, userName: 'Anna', socialProfiles: { github: 'typed' } };
-  const after = { ...before, theme: 'light', bookmarks: [{ name: 'B' }] };
-  expect(rebaseDraft(draft, before, after)).toEqual({ ...draft, theme: 'light', bookmarks: [{ name: 'B' }] });
+  const row = (name) => ({ name, url: `https://${name}.example` });
+  const before = { userName: 'Ann', theme: 'dark', socialProfiles: { github: 'g', linkedin: 'l' }, bookmarks: [row('a'), row('b'), row('c')] };
+  const draft = { ...before, userName: 'Anna', socialProfiles: { github: 'g', linkedin: 'typed' }, bookmarks: [row('a2'), row('b'), row('c'), row('')] };
+  const after = { ...before, theme: 'light', socialProfiles: { github: 'saved', linkedin: 'l' }, bookmarks: [row('a'), row('b'), row('d')] };
+  expect(rebaseDraft(draft, before, after)).toEqual({
+    userName: 'Anna',
+    theme: 'light',
+    socialProfiles: { github: 'saved', linkedin: 'typed' },
+    bookmarks: [row('a2'), row('b'), row(''), row('d')],
+  });
+  expect(rebaseDraft(before, before, after)).toBe(after);
 });
 
 test('opening the app changes no saved task, note or bookmark', () => {
