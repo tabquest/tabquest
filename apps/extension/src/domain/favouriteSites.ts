@@ -35,10 +35,10 @@ export const addFavouriteSite =
   });
 
 export const editFavouriteSite =
-  (id: string, name: string, url: string): Decide =>
+  (id: string, edit: Partial<Pick<DockItem, 'name' | 'url'>>): Decide =>
   (state) => {
     const site = state.dock[id];
-    return site ? { put: { dock: [{ ...site, name, url }] } } : null;
+    return site ? { put: { dock: [{ ...site, ...edit }] } } : null;
   };
 
 export const moveFavouriteSite =

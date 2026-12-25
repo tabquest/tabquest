@@ -28,6 +28,8 @@ const SUGGESTED_SITES = [
 ];
 
 const SiteForm = ({ site, onDone }: { site?: DockItem; onDone?: () => void }) => {
+  /** As it was when the form opened. Only what changed since is saved, so an edit in another tab stays. */
+  const [opened] = useState(site);
   const [name, setName] = useState(site?.name ?? '');
   const [address, setAddress] = useState(site?.url ?? '');
   const once = useSingleSave();
@@ -35,7 +37,12 @@ const SiteForm = ({ site, onDone }: { site?: DockItem; onDone?: () => void }) =>
     const url = toWebUrl(address);
     if (!url) return showToast('That is not a web address.');
     const label = name.trim() || hostOf(url);
-    const change = site ? editFavouriteSite(site.id, label, url) : addFavouriteSite(label, url);
+    const change = opened
+      ? editFavouriteSite(opened.id, {
+          ...(label !== opened.name && { name: label }),
+          ...(address !== opened.url && { url }),
+        })
+      : addFavouriteSite(label, url);
     if (!(await applyChange(change))) return;
     setName('');
     setAddress('');

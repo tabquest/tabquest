@@ -151,6 +151,15 @@ test('favourites: suggestion, bad address refused, javascript: refused, drag to 
   await box.getByLabel('Name', { exact: true }).fill('Work');
   await box.getByLabel('Address').fill('work.example');
   await box.getByRole('button', { name: 'Save changes' }).click();
+  await box.getByRole('button', { name: 'Edit Work' }).click();
+  const saved = Object.entries(await readStorage(page)).find(([, item]) => item?.name === 'Work');
+  assert.ok(saved);
+  // Another tab changes the address while this form is open.
+  await writeStorage(page, { [saved[0]]: { ...saved[1], url: 'https://moved.example' } });
+  await box.getByLabel('Name', { exact: true }).fill('Office');
+  await box.getByRole('button', { name: 'Save changes' }).click();
+  await rows.filter({ hasText: 'Office' }).getByText('moved.example').waitFor();
+  await writeStorage(page, { [saved[0]]: saved[1] });
   await rows.filter({ hasText: 'work.example' }).dragTo(rows.first());
   await expect(rows.first()).toContainText('Work');
   await box.getByRole('button', { name: 'Move Work down' }).click();

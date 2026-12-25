@@ -62,11 +62,11 @@ describe('backup', () => {
     const idOf = (db: Database, name: string) =>
       favouriteSites(db.getState()).find((s) => s.name === name)!.id;
     const old = await install();
-    await old.update(editFavouriteSite(idOf(old, 'Gmail'), 'Mail', 'https://mail.google.com'));
+    await old.update(editFavouriteSite(idOf(old, 'Gmail'), { name: 'Mail' }));
     await old.update(() => ({ remove: { dock: [idOf(old, 'GitHub')] } }));
     await old.update(addFavouriteSite('Mine', 'https://mine.example'));
     const fresh = await install();
-    await fresh.update(editFavouriteSite(idOf(fresh, 'GitHub'), 'Code', 'https://github.com'));
+    await fresh.update(editFavouriteSite(idOf(fresh, 'GitHub'), { name: 'Code' }));
     await restoreBackup(fresh, makeBackup(old.getState()));
     expect(names(fresh)).toEqual(['Mail', 'Calendar', 'Drive', 'Code', 'YouTube', 'Mine']);
 

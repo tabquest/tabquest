@@ -126,9 +126,17 @@ const findUnreadable = async ({
   return bad;
 };
 
-/** Runs in the page. Waits until nothing is moving, so text is measured where it comes to rest. */
+/**
+ * Runs in the page. Waits until nothing is moving, so text is measured where it comes to rest.
+ * One movement can start the next, such as the tour opening a panel, so it must stay still for a while.
+ */
 const settle = async (): Promise<void> => {
-  await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
+  for (let stillFrames = 0; stillFrames < 10; stillFrames++) {
+    const moving = document.getAnimations().filter((animation) => animation.playState !== 'finished');
+    if (moving.length) stillFrames = 0;
+    await Promise.allSettled(moving.map((animation) => animation.finished));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
 };
 
 /**
