@@ -31,7 +31,7 @@ export const Library = ({ start, focusId, onClose }: { start: LibraryTab; focusI
           </button>
         ))}
       </div>
-      <div className="min-h-[52vh]">
+      <div>
         {tab === 'quests' && <Quests onLeave={onClose} />}
         {tab === 'bookmarks' && <Bookmarks />}
         {tab === 'notes' && <Notes openId={start === 'notes' ? focusId : ''} />}

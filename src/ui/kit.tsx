@@ -74,9 +74,9 @@ export const Dialog = ({ title, onClose, wide, children }: { title: string; onCl
       // React passes an inner dialog's close event up to this one, so check whose it is.
       onClose={(e) => e.target === ref.current && onClose()}
       onMouseDown={(e) => e.target === ref.current && ref.current?.close()}
-      className={cx('max-h-[90vh] rounded-2xl bg-card p-0 text-ink shadow-2xl', wide ? 'w-[min(1040px,94vw)]' : 'w-[min(480px,94vw)]')}
+      className={cx('max-h-[90vh] rounded-2xl bg-card p-0 text-ink shadow-2xl', wide ? 'h-[86vh] w-[min(1040px,94vw)]' : 'w-[min(480px,94vw)]')}
     >
-      <div className="flex max-h-[90vh] flex-col">
+      <div className={cx('flex flex-col', wide ? 'h-full' : 'max-h-[90vh]')}>
         <header className="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
           <h2 id={id} className="text-xl font-extrabold">
             {title}

@@ -32,7 +32,10 @@ export const Notes = ({ openId }: { openId: string }) => {
             <button type="button" onClick={() => setOpen(n.id)} className="truncate text-left font-bold after:absolute after:inset-0">
               {n.title || 'Untitled note'}
             </button>
-            <p className={`mt-1 line-clamp-3 flex-1 text-[15px] break-words whitespace-pre-wrap text-soft ${n.kind === 'snippet' ? 'font-mono text-sm' : ''}`}>{n.body}</p>
+            {/* The wrapper takes the spare height; a clamped line must not stretch or hidden lines show. */}
+            <div className="mt-1 min-h-0 flex-1">
+              <p className={`line-clamp-3 whitespace-pre-wrap text-soft ${n.kind === 'snippet' ? 'font-mono text-sm' : 'text-[15px]'}`}>{n.body}</p>
+            </div>
             <div className="flex items-center justify-between gap-2">
               <span className="truncate text-sm text-soft">{n.tags.map((t) => `#${t}`).join(' ')}</span>
               <span className="relative z-10 -mr-2 -mb-2 flex">
