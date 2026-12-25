@@ -11,6 +11,16 @@ on:
         description: 'Type "release" to confirm publishing to browser stores'
         required: false
         default: ''
+      store:
+        description: 'Store to publish to'
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - firefox
+          - chrome
+          - edge
 
 permissions:
   contents: write
@@ -94,13 +104,18 @@ jobs:
             TabQuest_v${{ steps.version.outputs.value }}_source.zip
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      # Each store step continues on error so the others are still tried.
+      # The last step fails the run if any of them failed.
+
       # Firefox Publishing
+      # --approval-timeout 0: Mozilla's review can take days, so do not wait for it
       - name: Publish to Firefox Add-ons
         id: publish-firefox
-        if: github.event_name == 'push' || github.event.inputs.confirm == 'release'
+        if: github.event_name == 'push' || (inputs.confirm == 'release' && (inputs.store == 'all' || inputs.store == 'firefox'))
         run: |
           npx web-ext sign \
             --channel listed \
+            --approval-timeout 0 \
             --source-dir ./release-assets/firefox \
             --upload-source-code TabQuest_v${{ steps.version.outputs.value }}_source.zip \
             --artifacts-dir ./release-assets/firefox-signed \
@@ -114,9 +129,10 @@ jobs:
       # Chrome Publishing
       - name: Publish to Chrome Web Store
         id: publish-chrome
-        if: github.event_name == 'push' || github.event.inputs.confirm == 'release'
+        if: github.event_name == 'push' || (inputs.confirm == 'release' && (inputs.store == 'all' || inputs.store == 'chrome'))
         uses: wdzeng/chrome-extension@v2
         with:
+          publisher-id: ${{ secrets.CHROME_PUBLISHER_ID }}
           client-id: ${{ secrets.CHROME_CLIENT_ID }}
           client-secret: ${{ secrets.CHROME_CLIENT_SECRET }}
           refresh-token: ${{ secrets.CHROME_REFRESH_TOKEN }}
@@ -127,7 +143,7 @@ jobs:
       # Edge Publishing
       - name: Publish to Edge Add-ons
         id: publish-edge
-        if: github.event_name == 'push' || github.event.inputs.confirm == 'release'
+        if: github.event_name == 'push' || (inputs.confirm == 'release' && (inputs.store == 'all' || inputs.store == 'edge'))
         uses: wdzeng/edge-addon@v2
         with:
           product-id: ${{ secrets.EDGE_PRODUCT_ID }}
@@ -162,3 +178,9 @@ jobs:
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "⚠️ **Edge publishing failed** - Check logs above for details" >> $GITHUB_STEP_SUMMARY
           fi
+
+      - name: Fail if any store failed
+        if: always() && (steps.publish-firefox.outcome == 'failure' || steps.publish-chrome.outcome == 'failure' || steps.publish-edge.outcome == 'failure')
+        run: |
+          echo "::error::At least one store upload failed. See the Publishing Summary."
+          exit 1

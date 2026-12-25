@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "TabQuest - New Tab for Productivity",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Save the tabs of anything unfinished, with your next step. Bring them back in one click from your new tab. Free, open source.",
   "short_description": "Save your tabs with a next step. Bring them back in one click.",
   "icons": {

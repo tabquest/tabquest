@@ -23,6 +23,13 @@ describe('convertV1', () => {
     expect(by.due).toMatchObject({ reminded: false });
     expect(by.done).toMatchObject({ listId: 'L1', doneAt: 777 });
   });
+  it('does not claim to bring back tasks that 1.6.1 already showed', () => {
+    const from = (version: string) => convertV1({ ...fullV1, version_info: version }, NOW);
+    expect(from('1.6.0').report.rescued).toBe(2);
+    expect(from('1.6.1').report.rescued).toBe(0);
+    expect(from('1.10.0').report.rescued).toBe(0);
+    expect(from('1.6.1').records.task).toEqual(c.records.task);
+  });
   it('keeps stars, folders, tags, dates and note types', () => {
     expect(c.records.link[0]).toMatchObject({
       id: 'k1',

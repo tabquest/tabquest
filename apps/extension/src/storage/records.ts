@@ -123,7 +123,7 @@ export interface MigrationReport {
   /** false on a fresh install. */
   fromV1: boolean;
   moved: { bookmarks: number; notes: number; tasks: number; favourites: number };
-  /** Tasks v1 had stored but showed nowhere. */
+  /** Tasks v1 had stored but showed nowhere. Always 0 from 1.6.1, which showed them all. */
   rescued: number;
   /** v1 keys that could not be read. Their raw text is in v1:raw. */
   failed: string[];

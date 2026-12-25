@@ -106,8 +106,10 @@ export const leaveV1Data = async (browser: ExtensionBrowser): Promise<string> =>
   await page.goto(browser.newTabUrl());
   await page.waitForTimeout(500);
   await page.evaluate((data) => {
+    // A real build has already noted its own version.
     for (const [key, value] of Object.entries(data))
-      localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+      if (key !== 'version_info' || !localStorage.getItem(key))
+        localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
   }, V1_DATA);
   const stored = await readV1Storage(page);
   await page.waitForTimeout(500);

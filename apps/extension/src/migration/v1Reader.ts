@@ -29,6 +29,12 @@ export class V1Reader {
     return [...this.failedKeys];
   }
 
+  /** v1 noted which version last ran. Without a note, it is taken as older. */
+  isOlderThan(version: string): boolean {
+    const ran = this.raw.version_info ?? '';
+    return ran.localeCompare(version, 'en', { numeric: true }) < 0;
+  }
+
   readJson(key: string): unknown {
     const text = this.raw[key];
     if (text === undefined) return undefined;

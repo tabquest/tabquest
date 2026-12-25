@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.6.1](https://github.com/tabquest/tabquest/compare/tabquest-v1.6.0...tabquest-v1.6.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* keep a favourite edited in two tabs as one favourite ([3e9502d](https://github.com/tabquest/tabquest/commit/3e9502d2fe8ec6a82d96f45722a1290dc338538c))
+* keep unsaved settings and note changes when another tab saves ([02bfdd3](https://github.com/tabquest/tabquest/commit/02bfdd3ad919c3baccf6999ca52ff2de35e212b1))
+* merge social links and favourites changed in two tabs one by one ([177e9c8](https://github.com/tabquest/tabquest/commit/177e9c8e5f1368a1aece80b129ffb1d55318487c))
+* never lose a favourite when two tabs edit the list ([ff6b0c5](https://github.com/tabquest/tabquest/commit/ff6b0c55182e2a368852f37f51bdcc6a2be25d78))
+* stop hiding tasks, missing reminders and losing data across tabs ([4dd2a25](https://github.com/tabquest/tabquest/commit/4dd2a251419132ebe4723afe6c2f240f9d488370))
+* stop hiding tasks, missing reminders and losing data across tabs ([45084db](https://github.com/tabquest/tabquest/commit/45084db76548fb14f11bce7df8eced4a69621a88))
+
 ## [1.6.0](https://github.com/tabquest/tabquest/compare/tabquest-v1.5.0...tabquest-v1.6.0) (2026-12-23)
 
 

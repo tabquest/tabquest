@@ -1,6 +1,6 @@
 {
   "name": "@tabquest/extension",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "private": true,
   "description": "TabQuest: an open source new tab that takes you back to what you were doing. Save tabs with a next step, resume them in one click.",
   "type": "module",
