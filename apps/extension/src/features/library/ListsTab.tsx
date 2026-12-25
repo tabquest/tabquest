@@ -9,6 +9,7 @@ import type { Task } from '@/storage/records';
 import { useAppState } from '@/storage/useAppState';
 import { EmptyState } from '@/ui/EmptyState';
 import { useNow } from '@/ui/useNow';
+import { useSingleSave } from '@/ui/useSingleSave';
 import { GroupSidebar } from './GroupSidebar';
 import { TaskEditor } from './TaskEditor';
 import { TaskItem } from './TaskItem';
@@ -65,6 +66,7 @@ export const ListsTab = ({ openId }: { openId: string }) => {
   const shown = builtIn[groupId] ?? inList(groupId);
   const canAdd = groupId !== 'overdue' && groupId !== 'done';
 
+  const once = useSingleSave();
   const add = async () => {
     const due = groupId === 'today' ? toLocalDate(new Date()) : day;
     const isDay = groupId === 'today' || groupId === day;
@@ -91,7 +93,7 @@ export const ListsTab = ({ openId }: { openId: string }) => {
         restoreGroup={restoreList}
       />
       <div>
-        {canAdd && <NewTaskForm text={draft} setText={setDraft} onAdd={add} />}
+        {canAdd && <NewTaskForm text={draft} setText={setDraft} onAdd={() => once(add)} />}
         {groupId === 'done' && done.length > 0 && (
           <Button className="mb-4" onClick={() => void deleteTasksWithUndo(done)}>
             Delete all done tasks

@@ -66,7 +66,8 @@ export const NewTabPage = ({ migrationProblem }: { migrationProblem: Error | nul
   const hasQuests = Object.keys(state.quest).length > 0;
   // People from 1.x hear about their data instead, and are offered the same tour.
   const newsForV1 = meta.migration?.fromV1 && !meta.migration.seen ? meta.migration : null;
-  const showsWelcome = !meta.welcomed && !hasQuests && !meta.migration?.fromV1 && !tour;
+  // After a failed move this is someone from 1.x, and a welcome for new people would look like lost data.
+  const showsWelcome = !meta.welcomed && !hasQuests && !meta.migration?.fromV1 && !migrationProblem && !tour;
   const showsQuest = !hidden.includes('quest');
   const showsTasks = !hidden.includes('tasks');
 
@@ -104,18 +105,19 @@ export const NewTabPage = ({ migrationProblem }: { migrationProblem: Error | nul
   useEffect(() => applyLook(settings, hour), [settings, hour]);
   useEffect(() => {
     void loadPanel();
-    void applyChange(noteNewFeatures());
   }, []);
   useEffect(() => {
-    if (migrationProblem) showToast(`Old data is not moved yet: ${migrationProblem.message}`);
+    if (migrationProblem) showToast(`Your old data is safe, but not moved yet: ${migrationProblem.message}`);
+    else void applyChange(noteNewFeatures());
   }, [migrationProblem]);
 
   const startsPlain = !current && settings.hideStart;
   const otherQuests = hasQuests && (
     <OtherQuests onOpenQuests={() => openLibrary('quests')} onNewQuest={openNewQuest} />
   );
-  const questColumn = showsQuest && !startsPlain && (
-    <div key="quest" className="flex min-w-0 flex-col">
+  // Hidden cards stay mounted, so hiding one never loses what was being typed in it.
+  const questColumn = !startsPlain && (
+    <div key="quest" hidden={!showsQuest} className="flex min-w-0 flex-col">
       {current ? (
         <QuestCard key={current.id} quest={current} onEdit={editCurrent} onSaveTabs={saveTabs}>
           {otherQuests}
@@ -125,10 +127,13 @@ export const NewTabPage = ({ migrationProblem }: { migrationProblem: Error | nul
       )}
     </div>
   );
-  const taskColumn = showsTasks && (
-    <DayPlan key="tasks" inputRef={taskRef} onOpenLists={(group) => openLibrary('lists', group)} />
+  const taskColumn = (
+    <div key="tasks" hidden={!showsTasks} className="flex min-w-0 flex-col">
+      <DayPlan inputRef={taskRef} onOpenLists={(group) => openLibrary('lists', group)} />
+    </div>
   );
-  const cards = (layout === 'right' ? [taskColumn, questColumn] : [questColumn, taskColumn]).filter(Boolean);
+  const cards = layout === 'right' ? [taskColumn, questColumn] : [questColumn, taskColumn];
+  const cardCount = Number(showsQuest && !startsPlain) + Number(showsTasks);
   const columns = layout === 'right' ? QUEST_LAST : QUEST_FIRST;
   return (
     <>
@@ -146,18 +151,18 @@ export const NewTabPage = ({ migrationProblem }: { migrationProblem: Error | nul
         <div
           className={cn(
             'my-auto flex flex-col gap-4 tall:gap-5',
-            cards.length === 1 && 'mx-auto w-full max-w-3xl',
+            cardCount === 1 && 'mx-auto w-full max-w-3xl',
           )}
         >
           {settings.showProgress && (
             <div
               data-tour="progress"
-              className={cn('grid gap-x-6 gap-y-3 sm:grid-cols-2', cards.length > 1 && columns)}
+              className={cn('grid gap-x-6 gap-y-3 sm:grid-cols-2', cardCount > 1 && columns)}
             >
               <TimeProgress />
             </div>
           )}
-          <main className={cn('grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-4', cards.length > 1 && columns)}>
+          <main className={cn('grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-4', cardCount > 1 && columns)}>
             {cards}
           </main>
         </div>

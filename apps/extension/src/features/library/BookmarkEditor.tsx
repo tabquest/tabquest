@@ -9,6 +9,7 @@ import type { Link } from '@/storage/records';
 import { useAppState } from '@/storage/useAppState';
 import { Dialog } from '@/ui/Dialog';
 import { showToast } from '@/ui/toastStore';
+import { useSingleSave } from '@/ui/useSingleSave';
 
 export interface BookmarkEditorProps {
   /** null adds a new bookmark. */
@@ -25,12 +26,15 @@ export const BookmarkEditor = ({ link, startCollectionId, onClose }: BookmarkEdi
   const [tags, setTags] = useState(link?.tags.join(', ') ?? '');
   const [collectionId, setCollectionId] = useState(link ? link.collectionId : startCollectionId);
 
+  const once = useSingleSave();
   const save = async (event: SubmitEvent) => {
     event.preventDefault();
     const url = toWebUrl(address);
     if (!url) return showToast('That is not a web address.');
     const fields = { url, title: title.trim() || hostOf(url), tags: parseTags(tags), collectionId };
-    if (await applyChange(saveLink(link, fields))) onClose();
+    await once(async () => {
+      if (await applyChange(saveLink(link, fields))) onClose();
+    });
   };
   return (
     <Dialog title={link ? 'Edit bookmark' : 'Add bookmark'} onClose={onClose}>

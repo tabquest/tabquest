@@ -20,16 +20,16 @@ export const startContextMenu = (api: ExtensionApi, ready: Promise<unknown>): vo
     }, CONFIRMATION_MS);
   };
 
-  api.runtime.onInstalled.addListener(() => {
-    api.contextMenus.removeAll(() =>
-      api.contextMenus.create({
-        id: MENU_ID,
-        title: 'Save this page to your current quest',
-        contexts: ['page'],
-        documentUrlPatterns: ['http://*/*', 'https://*/*'],
-      }),
-    );
-  });
+  const addMenu = () =>
+    api.contextMenus.create({
+      id: MENU_ID,
+      title: 'Save this page to your current quest',
+      contexts: ['page'],
+      documentUrlPatterns: ['http://*/*', 'https://*/*'],
+    });
+  // Firefox forgets the menu whenever the browser closes. Chrome and Edge keep it, and refuse a second one.
+  if (__BROWSER__ === 'firefox') addMenu();
+  else api.runtime.onInstalled.addListener(() => api.contextMenus.removeAll(addMenu));
 
   api.contextMenus.onClicked.addListener(async (info, tab) => {
     const url = tab?.url ?? info.pageUrl;

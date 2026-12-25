@@ -1,6 +1,7 @@
 import { Button } from '@tabquest/ui/button';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { TourPlace, TourStop } from '@/domain/tour';
+import { showToast } from '@/ui/toastStore';
 
 const MARGIN = 8;
 const GAP = 16;
@@ -131,6 +132,14 @@ export const GuidedTour = ({ stops, onShow, onClose }: GuidedTourProps) => {
   useEffect(() => onShow(place), [place]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each stop puts the keyboard back on Next.
   useEffect(() => nextRef.current?.focus(), [index]);
+
+  const isEmpty = shown.length === 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: decided once, when the tour opens.
+  useEffect(() => {
+    if (!isEmpty) return;
+    showToast('Those cards are hidden. Turn them on in Customise.');
+    onClose();
+  }, [isEmpty]);
 
   if (!stop) return null;
   const forward = () => (isLast ? onClose() : setIndex(index + 1));

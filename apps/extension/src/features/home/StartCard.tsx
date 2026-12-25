@@ -5,6 +5,7 @@ import { type ReactNode, type SubmitEvent, useState } from 'react';
 import { updateSettings } from '@/actions/applyChange';
 import { bringToFront } from '@/actions/questActions';
 import { createQuest } from '@/domain/quests';
+import { useSingleSave } from '@/ui/useSingleSave';
 import { HEADLINE, QUEST_CARD, QUEST_CARD_TOP } from './QuestCard';
 import { QuestClimb } from './QuestClimb';
 
@@ -12,9 +13,10 @@ import { QuestClimb } from './QuestClimb';
 export const StartCard = ({ children }: { children?: ReactNode }) => {
   const [title, setTitle] = useState('');
   const [step, setStep] = useState('');
+  const once = useSingleSave();
   const start = (event: SubmitEvent) => {
     event.preventDefault();
-    void bringToFront(createQuest({ title, step }));
+    void once(async () => void (await bringToFront(createQuest({ title, step }))));
   };
   return (
     <section aria-label="Start a quest" data-tour="quest" className={QUEST_CARD}>

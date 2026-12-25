@@ -1,5 +1,6 @@
 import type { AppState, Change, Database, RecordTables } from '@/storage/database';
 import { isObject } from '@/storage/guards';
+import { recordKey } from '@/storage/recordKeys';
 import { type Quest, RECORD_KINDS, type RecordKind, type RecordMap } from '@/storage/records';
 import { parseRecord, parseSettings } from '@/storage/validation';
 import { activeQuests, MAX_ACTIVE_QUESTS } from './quests';
@@ -60,14 +61,22 @@ export interface RestoreResult {
   unreadable: number;
 }
 
-/** Records of one kind that are missing here or newer in the backup. */
-const recordsToRestore = <K extends RecordKind>(kind: K, rows: unknown, mine: RecordTables[K]) => {
+/**
+ * Records of one kind that are missing here or newer in the backup.
+ * One whose copy here is damaged is left out: that copy is never overwritten, and must not stop the rest.
+ */
+const recordsToRestore = <K extends RecordKind>(
+  kind: K,
+  rows: unknown,
+  mine: RecordTables[K],
+  damagedKeys: string[],
+) => {
   const records: RecordMap[K][] = [];
   let unreadable = 0;
   for (const row of Array.isArray(rows) ? rows : []) {
     const id: unknown = isObject(row) ? row.id : undefined;
     const record = typeof id === 'string' ? parseRecord(kind, id, row) : null;
-    if (!record) unreadable++;
+    if (!record || damagedKeys.includes(recordKey(kind, record.id))) unreadable++;
     else if (record.updatedAt > (mine[record.id]?.updatedAt ?? Number.NEGATIVE_INFINITY))
       records.push(record);
   }
@@ -81,7 +90,12 @@ export const restoreBackup = async (db: Database, backup: Backup): Promise<Resto
     result = { added: 0, unreadable: 0 };
     const put: NonNullable<Change['put']> = {};
     for (const kind of RECORD_KINDS) {
-      const { records, unreadable } = recordsToRestore(kind, backup.records[kind], state[kind]);
+      const { records, unreadable } = recordsToRestore(
+        kind,
+        backup.records[kind],
+        state[kind],
+        state.unreadable,
+      );
       Object.assign(put, { [kind]: records });
       result.added += records.length;
       result.unreadable += unreadable;

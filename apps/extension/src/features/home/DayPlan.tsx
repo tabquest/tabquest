@@ -9,6 +9,7 @@ import { dueDays, dueTasks, openTasks, tasksDueOn } from '@/domain/tasks';
 import { markFeaturesSeen } from '@/domain/tour';
 import { useAppState } from '@/storage/useAppState';
 import { useNow } from '@/ui/useNow';
+import { useSingleSave } from '@/ui/useSingleSave';
 import { INLINE_FORM } from './inlineForm';
 import { NewMark } from './NewMark';
 import { TaskRow } from './TaskRow';
@@ -25,6 +26,7 @@ export const DayPlan = ({ inputRef, onOpenLists }: DayPlanProps) => {
   const state = useAppState();
   const now = useNow('minute');
   const [text, setText] = useState('');
+  const once = useSingleSave();
   const [addedId, setAddedId] = useState<string | null>(null);
   /** null follows today, so a page left open overnight moves on by itself. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -44,18 +46,21 @@ export const DayPlan = ({ inputRef, onOpenLists }: DayPlanProps) => {
     setPicked(next === today ? null : next);
     void applyChange(markFeaturesSeen(['week']));
   };
-  const add = async (event: SubmitEvent) => {
-    event.preventDefault();
+  const add = async () => {
     const saved = await addTypedTask(text, isToday ? {} : { due: day });
     if (saved) {
       setText('');
       setAddedId(saved.id);
     }
   };
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
+    void once(add);
+  };
   return (
     <section
       aria-label="Tasks"
-      className="glass flex min-w-0 flex-col rounded-xl px-5 pt-4 pb-3 sm:px-6 tall:pt-5 tall:pb-4"
+      className="glass flex min-w-0 flex-1 flex-col rounded-xl px-5 pt-4 pb-3 sm:px-6 tall:pt-5 tall:pb-4"
     >
       <div className="mb-3 flex min-h-9 flex-wrap items-center gap-2">
         <h2 className="text-2xl font-semibold tracking-tight">{isToday ? 'Today' : nameDay(day)}</h2>
@@ -99,7 +104,7 @@ export const DayPlan = ({ inputRef, onOpenLists }: DayPlanProps) => {
           </div>
         )}
       </div>
-      <form data-tour="task" className={`${INLINE_FORM} mt-2`} onSubmit={(event) => void add(event)}>
+      <form data-tour="task" className={`${INLINE_FORM} mt-2`} onSubmit={submit}>
         <Plus aria-hidden size={20} className="shrink-0 text-muted-foreground" />
         <input
           ref={inputRef}

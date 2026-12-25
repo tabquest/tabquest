@@ -37,6 +37,17 @@ describe('backup', () => {
     expect(titles(activeQuests(db.getState())).sort()).toEqual(['a', 'b', 'z']);
     expect(titles(waitingQuests(db.getState())).sort()).toEqual(['x', 'y']);
   });
+  it('a damaged item here stays as it is and does not stop the rest', async () => {
+    const task = (id: string) => ({ id, title: id, createdAt: 1, updatedAt: 1 });
+    const file = readBackup(
+      JSON.stringify({ app: 'tabquest', format: 2, records: { task: [task('bad'), task('good')] } }),
+    );
+    const damaged = { id: 'bad', title: 7 };
+    const { db, area } = await openTestDatabase({ 'task:bad': damaged });
+    expect(await restoreBackup(db, file)).toEqual({ added: 1, unreadable: 1 });
+    expect(db.getState().task.good?.title).toBe('good');
+    expect((await area.getAll())['task:bad']).toEqual(damaged);
+  });
   it('rejects other files', () => {
     for (const bad of ['', '{}', '[]', 'null', '{"app":"tabquest"}'])
       expect(() => readBackup(bad)).toThrow('not a TabQuest backup');

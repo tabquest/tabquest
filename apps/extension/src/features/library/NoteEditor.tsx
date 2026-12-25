@@ -6,6 +6,7 @@ import { applyChange } from '@/actions/applyChange';
 import { parseTags, saveNote } from '@/domain/library';
 import type { Note, NoteKind } from '@/storage/records';
 import { Dialog } from '@/ui/Dialog';
+import { useSingleSave } from '@/ui/useSingleSave';
 
 // Only loaded when someone opens a markdown note.
 const Markdown = lazy(() => import('react-markdown'));
@@ -33,11 +34,14 @@ export const NoteEditor = ({ note, onClose }: NoteEditorProps) => {
   const [kind, setKind] = useState<NoteKind>(note?.kind ?? 'note');
   const isCode = kind === 'snippet';
 
+  const once = useSingleSave();
   const save = async (event: SubmitEvent) => {
     event.preventDefault();
     if (!title.trim() && !body.trim()) return onClose();
     const fields = { title: title.trim(), body, kind, tags: parseTags(tags) };
-    if (await applyChange(saveNote(note, fields))) onClose();
+    await once(async () => {
+      if (await applyChange(saveNote(note, fields))) onClose();
+    });
   };
 
   if (isReading)

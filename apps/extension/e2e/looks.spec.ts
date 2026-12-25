@@ -58,7 +58,8 @@ test('every layout fits every window, and every card can be hidden', async () =>
     { layout: 'left', hidden: ['clock', 'quest', 'tasks', 'favourites'] },
     { showProgress: false },
   );
-  await page.locator('main:empty').waitFor({ state: 'attached' });
+  await page.getByRole('region', { name: 'Tasks' }).waitFor({ state: 'hidden' });
+  await page.getByRole('region', { name: 'Current quest' }).waitFor({ state: 'hidden' });
   await takeShot(page, 'all-hidden');
   assert.equal(await page.locator('time').count(), 0);
   await setLook(page, { hidden: [] }, { showProgress: true });
@@ -173,6 +174,54 @@ test('the tour shows every stop in order, lit up, then every feature is known', 
   await page.keyboard.press('Escape');
   await title.waitFor({ state: 'detached' });
   await page.getByRole('dialog').waitFor({ state: 'detached' });
+});
+
+test('a card keeps what was typed while it is hidden; a tour with nothing to show closes itself', async () => {
+  const quickTask = page.getByLabel('Quick task');
+  await quickTask.fill('Half a thought');
+  await setLook(page, { hidden: ['tasks'] }, { showProgress: false });
+  await quickTask.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('tab', { name: 'Help' }).click();
+  await page.getByRole('button', { name: 'Your day' }).click();
+  await page.getByText('Those cards are hidden').waitFor();
+  await page.locator('#home:not([inert])').waitFor();
+  await setLook(page, { hidden: [] }, { showProgress: true });
+  assert.equal(await quickTask.inputValue(), 'Half a thought');
+  await quickTask.fill('');
+});
+
+test('switching tabs right after moving a slider keeps the change', async () => {
+  await setLook(page, { palette: 'custom', hue: 10 });
+  await page.getByRole('button', { name: 'Customise' }).click();
+  await page.locator('[data-slot=slider]').first().waitFor();
+  await page.evaluate(() => {
+    const slider = document.querySelector<HTMLInputElement>('[data-slot=slider]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(slider, '200');
+    slider?.dispatchEvent(new Event('input', { bubbles: true }));
+    const tabs = [...document.querySelectorAll('[role=tab]')];
+    const style = tabs.find((tab) => tab.textContent === 'Style');
+    style?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+  });
+  await page.getByRole('tab', { name: 'Style', selected: true }).waitFor();
+  await page.waitForTimeout(400);
+  assert.equal((await readStorage(page)).settings.look.hue, 200);
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  await setLook(page, { palette: 'alpine' });
+});
+
+test('Enter twice at once adds one task', async () => {
+  await page.getByLabel('Quick task').fill('Only once');
+  await page.evaluate(() => {
+    const form = document.querySelector<HTMLFormElement>('form[data-tour=task]');
+    form?.requestSubmit();
+    form?.requestSubmit();
+  });
+  await page.getByRole('checkbox', { name: 'Only once' }).waitFor();
+  await page.waitForTimeout(200);
+  const saved = Object.values(await readStorage(page)).filter((item) => item?.title === 'Only once');
+  assert.equal(saved.length, 1);
 });
 
 test('someone updating sees "What\'s new" with only the new parts, once', async () => {

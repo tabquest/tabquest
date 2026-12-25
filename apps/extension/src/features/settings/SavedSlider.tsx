@@ -16,11 +16,23 @@ export const SavedSlider = ({ label, value, onSave, ...props }: SavedSliderProps
   const [draft, setDraft] = useState(value);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => setDraft(value), [value]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const saveNow = useRef<(() => void) | null>(null);
+  // Leaving within that moment must not lose the last change.
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      saveNow.current?.();
+    },
+    [],
+  );
   const change = (next: number) => {
     setDraft(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => onSave(next), SAVE_AFTER_MS);
+    saveNow.current = () => {
+      saveNow.current = null;
+      onSave(next);
+    };
+    timer.current = setTimeout(() => saveNow.current?.(), SAVE_AFTER_MS);
   };
   return (
     <Slider

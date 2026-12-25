@@ -343,3 +343,28 @@ test('restarting the browser keeps everything and moves nothing again', async ()
 test('no errors on any page', async () => {
   assert.deepEqual(browser.errors, []);
 });
+
+test('a move that fails is never taken for a new install, and the next tab finishes it', async () => {
+  const unlucky = new ExtensionBrowser();
+  try {
+    installVersion1(unlucky.extensionDir);
+    await unlucky.launch();
+    const before = await leaveV1Data(unlucky);
+    await unlucky.close();
+    unlucky.installBuild();
+    await unlucky.launch();
+    const failing = await unlucky.context.newPage();
+    await failing.addInitScript(() => {
+      chrome.storage.local.set = () => Promise.reject(new Error('disk is full'));
+    });
+    await failing.goto(unlucky.newTabUrl());
+    await failing.getByText('Your old data is safe').waitFor();
+    assert.equal(await failing.getByRole('dialog').count(), 0);
+    assert.equal(await readV1Storage(failing), before);
+    const next = await unlucky.openPage();
+    await next.getByText('with all your data').waitFor();
+    assert.equal(await readV1Storage(next), before);
+  } finally {
+    await unlucky.dispose();
+  }
+});

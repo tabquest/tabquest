@@ -5,14 +5,19 @@ import { type SubmitEvent, useState } from 'react';
 import { applyChange } from '@/actions/applyChange';
 import { addStep, setStepDone } from '@/domain/quests';
 import type { Quest } from '@/storage/records';
+import { useSingleSave } from '@/ui/useSingleSave';
 import { INLINE_FORM } from './inlineForm';
 
 /** Every step of the quest, to tick in any order, and room for one more. */
 export const StepList = ({ quest }: { quest: Quest }) => {
   const [text, setText] = useState('');
-  const add = async (event: SubmitEvent) => {
-    event.preventDefault();
+  const once = useSingleSave();
+  const add = async () => {
     if (await applyChange(addStep(quest.id, text))) setText('');
+  };
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
+    void once(add);
   };
   return (
     <div className="mt-3">
@@ -36,7 +41,7 @@ export const StepList = ({ quest }: { quest: Quest }) => {
           ),
         )}
       </ol>
-      <form className={INLINE_FORM} onSubmit={(event) => void add(event)}>
+      <form className={INLINE_FORM} onSubmit={submit}>
         <Plus aria-hidden size={22} className="text-muted-foreground" />
         <input
           aria-label="Add a step"

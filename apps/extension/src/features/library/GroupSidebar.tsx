@@ -9,6 +9,7 @@ import type { Decide } from '@/storage/database';
 import { newRecordBase } from '@/storage/identity';
 import type { Collection, List } from '@/storage/records';
 import { showToast } from '@/ui/toastStore';
+import { useSingleSave } from '@/ui/useSingleSave';
 
 const ROW =
   'flex min-h-10 w-full items-center justify-between gap-2 rounded-control px-4 text-left text-[0.9375rem] font-medium transition-colors';
@@ -86,17 +87,21 @@ const GroupRow = ({ kind, group, count, isSelected, onSelect, onDelete }: GroupR
 
 const NewGroupForm = ({ kind, onAdded }: { kind: GroupKind; onAdded: (id: string) => void }) => {
   const [title, setTitle] = useState('');
-  const add = async (event: SubmitEvent) => {
-    event.preventDefault();
+  const once = useSingleSave();
+  const add = async () => {
     if (!title.trim()) return;
     const group = { ...newRecordBase(), title: title.trim() };
     if (!(await applyChange(addGroup(kind, group)))) return;
     setTitle('');
     onAdded(group.id);
   };
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
+    void once(add);
+  };
   const inputId = `new-${kind}`;
   return (
-    <form className="mt-1 flex items-center gap-2 px-4" onSubmit={(event) => void add(event)}>
+    <form className="mt-1 flex items-center gap-2 px-4" onSubmit={submit}>
       <Plus aria-hidden size={17} className="shrink-0 text-muted-foreground" />
       <input
         id={inputId}

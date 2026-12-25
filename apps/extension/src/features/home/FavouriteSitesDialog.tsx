@@ -10,6 +10,7 @@ import { useAppState } from '@/storage/useAppState';
 import { Dialog } from '@/ui/Dialog';
 import { SiteIcon } from '@/ui/SiteIcon';
 import { showToast } from '@/ui/toastStore';
+import { useSingleSave } from '@/ui/useSingleSave';
 
 const SUGGESTED_SITES = [
   { name: 'Gmail', url: 'https://mail.google.com' },
@@ -25,19 +26,20 @@ const move = (id: string, index: number) => void applyChange(moveFavouriteSite(i
 const AddSiteForm = () => {
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
-  const add = async (event: SubmitEvent) => {
-    event.preventDefault();
+  const once = useSingleSave();
+  const add = async () => {
     const url = toWebUrl(address);
     if (!url) return showToast('That is not a web address.');
     if (!(await applyChange(addFavouriteSite(name.trim() || hostOf(url), url)))) return;
     setName('');
     setAddress('');
   };
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
+    void once(add);
+  };
   return (
-    <form
-      className="mt-4 grid items-end gap-2 sm:grid-cols-[1fr_1.4fr_auto]"
-      onSubmit={(event) => void add(event)}
-    >
+    <form className="mt-4 grid items-end gap-2 sm:grid-cols-[1fr_1.4fr_auto]" onSubmit={submit}>
       <Field label="Name">
         {(id) => <Input id={id} value={name} onChange={(event) => setName(event.target.value)} />}
       </Field>
