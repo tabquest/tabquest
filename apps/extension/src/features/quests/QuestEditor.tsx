@@ -3,7 +3,8 @@ import { Field } from '@tabquest/ui/field';
 import { Input, Textarea } from '@tabquest/ui/input';
 import { Plus, X } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
-import { applyChange, removeWithUndo } from '@/actions/applyChange';
+import { applyChange } from '@/actions/applyChange';
+import { deleteQuestWithUndo } from '@/actions/questActions';
 import { editQuest, mergeSteps, newStep, putAside, removeTab } from '@/domain/quests';
 import type { Quest, Step } from '@/storage/records';
 import { Dialog } from '@/ui/Dialog';
@@ -108,7 +109,7 @@ export const QuestEditor = ({ quest, onClose }: { quest: Quest; onClose: () => v
             <Button
               variant="ghost"
               className="text-destructive"
-              onClick={() => void removeWithUndo('quest', quest, quest.title).then(onClose)}
+              onClick={() => void deleteQuestWithUndo(quest).then(onClose)}
             >
               Delete
             </Button>

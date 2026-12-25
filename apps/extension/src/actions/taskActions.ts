@@ -1,13 +1,13 @@
 import { parseDueText } from '@/domain/dueText';
-import { dueTime, hasClockTime, newTask, type TaskPlace, toggleTask, undoTypedDue } from '@/domain/tasks';
+import { dueTime, hasClockTime, newTask, setTaskDone, type TaskPlace, undoTypedDue } from '@/domain/tasks';
 import type { Task } from '@/storage/records';
 import { showToast } from '@/ui/toastStore';
 import { applyChange } from './applyChange';
 
 export const toggleTaskWithUndo = async (task: Task): Promise<void> => {
-  const saved = await applyChange(toggleTask(task.id));
-  if (saved && task.doneAt === null)
-    showToast(`Done: ${task.title}`, () => void applyChange(toggleTask(task.id)));
+  const isDone = task.doneAt === null;
+  if ((await applyChange(setTaskDone(task.id, isDone))) && isDone)
+    showToast(`Done: ${task.title}`, () => void applyChange(setTaskDone(task.id, false)));
 };
 
 const describeDue = (due: string): string =>
@@ -20,8 +20,8 @@ const describeDue = (due: string): string =>
 
 /** Reads a date or time off the end of the text, else uses the one in `place`. Undo keeps the words as typed. */
 export const addTypedTask = async (typed: string, place: TaskPlace = {}): Promise<boolean> => {
-  const { title, due } = parseDueText(typed);
   const fallbackDue = place.due ?? null;
+  const { title, due } = parseDueText(typed, new Date(), fallbackDue);
   const task = newTask(title, { ...place, due: due ?? fallbackDue });
   const saved = await applyChange(() => task && { put: { task: [task] } });
   if (saved && task && due) {

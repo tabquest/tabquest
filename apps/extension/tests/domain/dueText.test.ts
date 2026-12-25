@@ -25,3 +25,9 @@ it.each([
   'Yesterday',
   '',
 ])('leaves "%s" alone', (typed) => expect(parseDueText(typed, now)).toEqual({ title: typed, due: null }));
+
+it('a time on its own belongs to the day that is picked; a typed day still wins', () => {
+  expect(parseDueText('Call at 5pm', now, '2026-12-25').due).toBe('2026-12-25T17:00');
+  expect(parseDueText('Call tomorrow 5pm', now, '2026-12-25').due).toBe('2026-12-24T17:00');
+  expect(parseDueText('Call at 9am', now, '2026-12-23').due).toBe('2026-12-24T09:00'); // Today, already past.
+});

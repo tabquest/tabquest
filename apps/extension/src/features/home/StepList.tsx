@@ -3,7 +3,7 @@ import { cn } from '@tabquest/ui/lib/cn';
 import { Plus } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
 import { applyChange } from '@/actions/applyChange';
-import { addStep, toggleStep } from '@/domain/quests';
+import { addStep, setStepDone } from '@/domain/quests';
 import type { Quest } from '@/storage/records';
 import { INLINE_FORM } from './inlineForm';
 
@@ -26,7 +26,7 @@ export const StepList = ({ quest }: { quest: Quest }) => {
               <label className="flex min-h-10 items-center gap-3">
                 <Checkbox
                   checked={step.done}
-                  onChange={() => void applyChange(toggleStep(quest.id, step.id))}
+                  onChange={() => void applyChange(setStepDone(quest.id, step.id, !step.done))}
                 />
                 <span
                   className={cn('min-w-0 flex-1 truncate', step.done && 'text-muted-foreground line-through')}

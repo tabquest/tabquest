@@ -73,8 +73,9 @@ export const saveAndCloseTabs = async ({ questId, title, step, tabs }: SaveTabsR
  * Opens the first tab in place of the current page and the rest behind it.
  * If the current page is itself in the quest, it stays and the rest open behind it.
  * With the `tabs` permission, pages already open in this window are not opened again.
+ * `newTab` leaves the current page alone: the first tab opens in front of it or behind it.
  */
-export const resumeQuest = async (quest: Quest): Promise<void> => {
+export const resumeQuest = async (quest: Quest, newTab?: 'front' | 'behind'): Promise<void> => {
   const urls = quest.tabs.map((tab) => tab.url).filter(isWebUrl);
   const here = await getActiveTab();
   const isHereSaved = here !== null && urls.includes(here.url);
@@ -85,7 +86,7 @@ export const resumeQuest = async (quest: Quest): Promise<void> => {
   await db.update(markResumed(quest.id));
 
   if (!first) {
-    if (isHereSaved) return;
+    if (isHereSaved || newTab === 'behind') return;
     const alreadyOpen = openIdByUrl.get(urls[0] ?? '');
     if (alreadyOpen !== undefined) await ext?.tabs.update(alreadyOpen, { active: true });
     return;
@@ -94,6 +95,7 @@ export const resumeQuest = async (quest: Quest): Promise<void> => {
     window.open(first, '_blank');
     return;
   }
-  for (const url of isHereSaved ? missing : others) await ext.tabs.create({ url, active: false });
-  if (!isHereSaved) await ext.tabs.update({ url: first });
+  if (newTab) await ext.tabs.create({ url: first, active: newTab === 'front' });
+  for (const url of isHereSaved && !newTab ? missing : others) await ext.tabs.create({ url, active: false });
+  if (!isHereSaved && !newTab) await ext.tabs.update({ url: first });
 };

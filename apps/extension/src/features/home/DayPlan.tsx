@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { type RefObject, type SubmitEvent, useState } from 'react';
 import { applyChange } from '@/actions/applyChange';
 import { addTypedTask } from '@/actions/taskActions';
-import { toLocalDate } from '@/domain/dates';
+import { isThisWeek, nameDay, toLocalDate } from '@/domain/dates';
 import { markFeatureUsed } from '@/domain/newFeatures';
 import { dueDays, dueTasks, openTasks, tasksDueOn } from '@/domain/tasks';
 import { useAppState } from '@/storage/useAppState';
@@ -15,11 +15,10 @@ import { WeekStrip } from './WeekStrip';
 
 const MAX_ROWS = 4;
 
-const nameDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString([], { weekday: 'long' });
-
 export interface DayPlanProps {
   inputRef: RefObject<HTMLInputElement | null>;
-  onOpenLists: (group?: 'overdue') => void;
+  /** `group` is `overdue` or a day, YYYY-MM-DD. */
+  onOpenLists: (group?: string) => void;
 }
 
 /** One day's tasks. Today also shows what is overdue, then the Inbox. */
@@ -31,7 +30,7 @@ export const DayPlan = ({ inputRef, onOpenLists }: DayPlanProps) => {
   const [picked, setPicked] = useState<string | null>(null);
 
   const today = toLocalDate(now);
-  const day = picked ?? today;
+  const day = picked && isThisWeek(picked, now) ? picked : today;
   const isToday = day === today;
   const { overdue, today: dueToday } = dueTasks(state, now);
   const open = openTasks(state);
@@ -82,7 +81,12 @@ export const DayPlan = ({ inputRef, onOpenLists }: DayPlanProps) => {
             className="h-10 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
           />
           {hiddenCount > 0 && (
-            <Button variant="ghost" size="sm" className="-mr-3.5" onClick={() => onOpenLists()}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-mr-3.5"
+              onClick={() => onOpenLists(isToday ? undefined : day)}
+            >
               {hiddenCount} more
             </Button>
           )}

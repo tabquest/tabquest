@@ -2,9 +2,9 @@ import { Button } from '@tabquest/ui/button';
 import { Input } from '@tabquest/ui/input';
 import { type SubmitEvent, useState } from 'react';
 import { addTypedTask, deleteTasksWithUndo } from '@/actions/taskActions';
-import { toLocalDate } from '@/domain/dates';
+import { nameDay, toLocalDate } from '@/domain/dates';
 import { deleteList, restoreList } from '@/domain/groups';
-import { dueTasks } from '@/domain/tasks';
+import { dueTasks, tasksDueOn } from '@/domain/tasks';
 import type { Task } from '@/storage/records';
 import { useAppState } from '@/storage/useAppState';
 import { EmptyState } from '@/ui/EmptyState';
@@ -42,10 +42,16 @@ const NewTaskForm = ({ text, setText, onAdd }: NewTaskFormProps) => {
   );
 };
 
+const DAY = /^\d{4}-\d\d-\d\d$/;
+
 export const ListsTab = ({ openId }: { openId: string }) => {
   const state = useAppState();
   const { overdue, today } = dueTasks(state, useNow('minute'));
-  const [groupId, setGroupId] = useState(state.list[openId] || openId === 'overdue' ? openId : 'inbox');
+  /** Set when opened for one day of the week. It gets its own row in the sidebar. */
+  const day = DAY.test(openId) ? openId : null;
+  const [groupId, setGroupId] = useState(
+    state.list[openId] || openId === 'overdue' || day ? openId : 'inbox',
+  );
   // Kept here, so a half-typed task survives a look at another list.
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<Task | null>(null);
@@ -55,14 +61,14 @@ export const ListsTab = ({ openId }: { openId: string }) => {
   const done = tasks.filter((task) => task.doneAt !== null).sort(lastDoneFirst);
   const inList = (listId: string | null) => open.filter((task) => task.listId === listId);
   const builtIn: Record<string, Task[]> = { inbox: inList(null), overdue, today, done };
+  if (day) builtIn[day] = tasksDueOn(state, day);
   const shown = builtIn[groupId] ?? inList(groupId);
   const canAdd = groupId !== 'overdue' && groupId !== 'done';
 
   const add = async () => {
-    const place =
-      groupId === 'today'
-        ? { due: toLocalDate(new Date()) }
-        : { listId: state.list[groupId] ? groupId : null };
+    const due = groupId === 'today' ? toLocalDate(new Date()) : day;
+    const isDay = groupId === 'today' || groupId === day;
+    const place = isDay ? { due } : { listId: state.list[groupId] ? groupId : null };
     if (await addTypedTask(draft, place)) setDraft('');
   };
 
@@ -74,6 +80,7 @@ export const ListsTab = ({ openId }: { openId: string }) => {
           { id: 'inbox', name: 'Inbox', count: inList(null).length },
           { id: 'overdue', name: 'Overdue', count: overdue.length, warn: true },
           { id: 'today', name: 'Today', count: today.length },
+          ...(day ? [{ id: day, name: nameDay(day), count: tasksDueOn(state, day).length }] : []),
           { id: 'done', name: 'Done', count: done.length },
         ]}
         groups={Object.values(state.list)}

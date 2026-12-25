@@ -332,6 +332,18 @@ test('right-click saves a page in the current quest; "tq" finds that quest and r
     chrome.omnibox.onInputEntered.dispatch(content, 'currentTab');
   }, found[0]?.content);
   await tab.waitForURL(url);
+  // Alt+Enter asks for a new tab, so the page in front must stay.
+  await tab.goto(browser.siteUrl('reading'));
+  await tab.bringToFront();
+  const opened = browser.context.waitForEvent('page');
+  await browser.worker.evaluate((content) => {
+    // @ts-expect-error dispatch is missing from the types.
+    chrome.omnibox.onInputEntered.dispatch(content, 'newForegroundTab');
+  }, found[0]?.content);
+  const fresh = await opened;
+  await fresh.waitForURL(url);
+  assert.equal(tab.url(), browser.siteUrl('reading'));
+  await fresh.close();
   await tab.close();
 });
 

@@ -6,7 +6,7 @@ import {
   editTask,
   newTask,
   nextReminderTime,
-  toggleTask,
+  setTaskDone,
   undoTypedDue,
 } from '@/domain/tasks';
 import { titles } from '../support/fixtures';
@@ -32,7 +32,7 @@ describe('tasks', () => {
     expect(dueReminders(db.getState(), now.getTime())).toHaveLength(0);
     await db.update(editTask(id, { due: '2026-12-24T13:00' }));
     expect(nextReminderTime(db.getState(), now.getTime())).toBe(new Date(2026, 11, 24, 13).getTime());
-    await db.update(toggleTask(id));
+    await db.update(setTaskDone(id, true));
     expect(nextReminderTime(db.getState(), now.getTime())).toBeNull();
   });
 

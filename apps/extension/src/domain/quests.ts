@@ -33,19 +33,22 @@ export const mergeTabs = (saved: SavedTab[], added: SavedTab[]): SavedTab[] => {
   });
 };
 
-/** Puts `quest` in front and keeps at most MAX_ACTIVE_QUESTS active. */
-const moveToFront = (state: AppState, quest: Quest): Change => {
-  const others = activeQuests(state).filter((other) => other.id !== quest.id);
-  const front: Quest = { ...quest, status: 'active', doneAt: null, rank: (others[0]?.rank ?? 0) - 1 };
-  const displaced = others
+const activeBeside = (state: AppState, id: string) => activeQuests(state).filter((other) => other.id !== id);
+
+/** Saves `quest` as active and sends whatever goes over MAX_ACTIVE_QUESTS to waiting. */
+const activate = (state: AppState, quest: Quest): Change => {
+  const displaced = activeBeside(state, quest.id)
     .slice(MAX_ACTIVE_QUESTS - 1)
     .map((other): Quest => ({ ...other, status: 'waiting' }));
-  return { put: { quest: [front, ...displaced] } };
+  return { put: { quest: [{ ...quest, status: 'active', doneAt: null }, ...displaced] } };
 };
+
+const moveToFront = (state: AppState, quest: Quest): Change =>
+  activate(state, { ...quest, rank: (activeBeside(state, quest.id)[0]?.rank ?? 0) - 1 });
 
 /** The quest a change pushed out of the active ones, to tell the person about. */
 export const displacedQuest = (change: Change | null): Quest | undefined =>
-  change?.put?.quest?.find((quest) => quest.status === 'waiting');
+  change?.put?.quest?.slice(1).find((quest) => quest.status === 'waiting');
 
 export interface NewQuest {
   title: string;
@@ -105,9 +108,9 @@ export const addStep = (id: string, text: string): Decide =>
   editQuest(id, (quest) => (text.trim() ? { steps: [...quest.steps, newStep(text)] } : {}));
 
 /** Only the flag finishes a quest. After the last step the page asks for another one. */
-export const toggleStep = (id: string, stepId: string): Decide =>
+export const setStepDone = (id: string, stepId: string, done: boolean): Decide =>
   editQuest(id, (quest) => ({
-    steps: quest.steps.map((step) => (step.id === stepId ? { ...step, done: !step.done } : step)),
+    steps: quest.steps.map((step) => (step.id === stepId ? { ...step, done } : step)),
   }));
 
 /** An edited step list, plus what other tabs did to the stored one since the editor opened. */
@@ -129,8 +132,26 @@ export const finishQuest =
   };
 
 /** Undo for finishing. Anything saved to the quest since then stays. */
-export const reopenQuest = (id: string, status: Quest['status']): Decide =>
-  editQuest(id, (quest) => (quest.status === 'done' ? { status, doneAt: null } : {}));
+export const reopenQuest =
+  (id: string, status: Quest['status']): Decide =>
+  (state) => {
+    const quest = state.quest[id];
+    if (quest?.status !== 'done') return null;
+    return status === 'active'
+      ? activate(state, quest)
+      : { put: { quest: [{ ...quest, status, doneAt: null }] } };
+  };
+
+/** A focus timer must not outlive its quest. */
+export const deleteQuest =
+  (id: string): Decide =>
+  ({ focus }) => ({ remove: { quest: [id] }, ...(focus?.questId === id && { focus: null }) });
+
+/** Undo for deleting. */
+export const restoreQuest =
+  (quest: Quest): Decide =>
+  (state) =>
+    quest.status === 'active' ? activate(state, quest) : { put: { quest: [quest] } };
 
 export const startFocus =
   (questId: string, minutes = FOCUS_MINUTES) =>

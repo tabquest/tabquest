@@ -4,6 +4,7 @@ import {
   addStep,
   addTabs,
   createQuest,
+  deleteQuest,
   displacedQuest,
   findQuests,
   finishedQuests,
@@ -11,8 +12,10 @@ import {
   makeCurrent,
   mergeSteps,
   nextStep,
+  reopenQuest,
+  restoreQuest,
+  setStepDone,
   startFocus,
-  toggleStep,
   waitingQuests,
 } from '@/domain/quests';
 import { titles, webTab } from '../support/fixtures';
@@ -51,13 +54,35 @@ describe('quests', () => {
     await db.update(createQuest({ title: 'q', step: 's' }));
     const q = activeQuests(db.getState())[0]!;
     await db.update(startFocus(q.id));
-    await db.update(toggleStep(q.id, q.steps[0]!.id));
+    await db.update(setStepDone(q.id, q.steps[0]!.id, true));
     expect(db.getState().quest[q.id]!.status).toBe('active');
     await db.update(finishQuest(q.id));
     expect(db.getState().focus).toBeNull();
     expect(titles(finishedQuests(db.getState()))).toEqual(['q']);
     await db.update(makeCurrent(q.id));
     expect(db.getState().quest[q.id]).toMatchObject({ status: 'active', doneAt: null });
+  });
+  it('ticking the same step in two tabs leaves it done', async () => {
+    const { db } = await openTestDatabase();
+    await db.update(createQuest({ title: 'q', step: 's' }));
+    const q = activeQuests(db.getState())[0]!;
+    for (let tab = 0; tab < 2; tab++) await db.update(setStepDone(q.id, q.steps[0]!.id, true));
+    expect(db.getState().quest[q.id]!.steps[0]!.done).toBe(true);
+  });
+  it('undoing a finish or a delete keeps three active', async () => {
+    const { db } = await openTestDatabase();
+    for (const title of ['a', 'b', 'c']) await db.update(createQuest({ title }));
+    const c = activeQuests(db.getState())[0]!;
+    await db.update(finishQuest(c.id));
+    await db.update(createQuest({ title: 'd' }));
+    const change = await db.update(reopenQuest(c.id, 'active'));
+    expect(displacedQuest(change)!.title).toBe('a');
+    expect(titles(activeQuests(db.getState()))).toHaveLength(3);
+    await db.update(deleteQuest(c.id));
+    await db.update(createQuest({ title: 'e' }));
+    await db.update(restoreQuest(c));
+    expect(activeQuests(db.getState())).toHaveLength(3);
+    expect(db.getState().quest[c.id]!.status).toBe('active');
   });
   it('search text is never treated as a pattern', async () => {
     const { db } = await openTestDatabase();

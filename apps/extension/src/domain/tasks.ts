@@ -117,9 +117,11 @@ export const undoTypedDue =
     })(state);
   };
 
-export const toggleTask =
-  (id: string): Decide =>
+/** Says which state is wanted instead of flipping it, so two tabs doing the same do not cancel out. */
+export const setTaskDone =
+  (id: string, isDone: boolean): Decide =>
   (state) => {
     const task = state.task[id];
-    return task ? editTask(id, { doneAt: task.doneAt === null ? Date.now() : null })(state) : null;
+    if (!task || (task.doneAt !== null) === isDone) return null;
+    return editTask(id, { doneAt: isDone ? Date.now() : null })(state);
   };

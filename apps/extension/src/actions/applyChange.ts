@@ -16,11 +16,7 @@ export const removeWithUndo = async <K extends RecordKind>(
   record: RecordMap[K],
   name: string,
 ): Promise<void> => {
-  const removed = await applyChange((state): Change => {
-    const change: Change = { remove: { [kind]: [record.id] } };
-    // A focus timer must not outlive its quest.
-    return state.focus?.questId === record.id ? { ...change, focus: null } : change;
-  });
+  const removed = await applyChange((): Change => ({ remove: { [kind]: [record.id] } }));
   const restore = (): Change => ({ put: { [kind]: [record] } });
   if (removed) showToast(`Deleted ${name}`, () => void applyChange(restore));
 };

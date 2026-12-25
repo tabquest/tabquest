@@ -38,8 +38,11 @@ export interface ParsedTask {
   due: string | null;
 }
 
-/** "Call mum tomorrow 5pm" becomes the title "Call mum" and a due time. English only, end of text only. */
-export const parseDueText = (typed: string, now = new Date()): ParsedTask => {
+/**
+ * "Call mum tomorrow 5pm" becomes the title "Call mum" and a due time. English only, end of text only.
+ * `pickedDay` (YYYY-MM-DD) is used when only a time was typed.
+ */
+export const parseDueText = (typed: string, now = new Date(), pickedDay?: string | null): ParsedTask => {
   const asTyped = { title: typed.trim(), due: null };
   const groups = DUE_AT_END.exec(typed.trim().replace(/\s+/g, ' '))?.groups;
   if (!groups?.title) return asTyped;
@@ -55,6 +58,8 @@ export const parseDueText = (typed: string, now = new Date()): ParsedTask => {
     clock?.hour ?? 0,
     clock?.minute ?? 0,
   );
+  if (clock && !day && pickedDay && pickedDay.slice(0, 10) !== toLocalDate(now))
+    return { title: groups.title, due: `${pickedDay.slice(0, 10)}${toLocalDateTime(due).slice(10)}` };
   // No day and already past that time today, so it means tomorrow.
   due.setDate(due.getDate() + (!day && due <= now ? 1 : daysUntil(day, now)));
   return { title: groups.title, due: clock ? toLocalDateTime(due) : toLocalDate(due) };

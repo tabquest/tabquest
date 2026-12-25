@@ -14,3 +14,13 @@ export const startOfDay = (now: Date, offset = 0): number =>
 
 /** Monday, 00:00 local time. */
 export const startOfWeek = (now = new Date()): number => startOfDay(now, -((now.getDay() + 6) % 7));
+
+/** Whether `day`, YYYY-MM-DD, is in the same Monday to Sunday week as `now`. */
+export const isThisWeek = (day: string, now: Date): boolean => {
+  const monday = new Date(startOfWeek(now));
+  return day >= toLocalDate(monday) && day < toLocalDate(new Date(startOfDay(monday, 7)));
+};
+
+/** The weekday of `day`, YYYY-MM-DD, in the person's language. */
+export const nameDay = (day: string): string =>
+  new Date(`${day}T12:00`).toLocaleDateString([], { weekday: 'long' });
