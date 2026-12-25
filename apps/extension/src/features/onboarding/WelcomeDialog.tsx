@@ -43,40 +43,60 @@ export interface WelcomeDialogProps {
   onStartTour: () => void;
 }
 
-/** Three short pages for a new person. The second one makes their first quest. */
+/** Save the first quest at the end so going back to edit it never creates a duplicate. */
 export const WelcomeDialog = ({ onClose, onStartTour }: WelcomeDialogProps) => {
   const [page, setPage] = useState(0);
   const [title, setTitle] = useState('');
   const [step, setStep] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const lastPage = page === PAGE_COUNT - 1;
 
-  const next = async (event: SubmitEvent) => {
+  const finish = async (done: () => void) => {
+    if (isSaving) return;
+    setIsSaving(true);
+    if (title.trim() && !(await bringToFront(createQuest({ title, step })))) {
+      setIsSaving(false);
+      return;
+    }
+    done();
+  };
+  const next = (event: SubmitEvent) => {
     event.preventDefault();
-    if (page < PAGE_COUNT - 1) return setPage(page + 1);
-    // Saved at the end, so going back and changing the words never makes two.
-    if (title.trim() && !(await bringToFront(createQuest({ title, step })))) return;
-    onStartTour();
+    if (lastPage) void finish(onClose);
+    else setPage(page + 1);
   };
   return (
-    <Dialog title="Welcome" hideHeader onClose={onClose} className="w-[min(35rem,calc(100vw-2rem))]">
-      <form onSubmit={(event) => void next(event)}>
-        <div key={page} className="min-h-[22rem] animate-rise px-9 pt-9">
+    <Dialog
+      title="Welcome"
+      hideHeader
+      dimBackground={false}
+      onClose={onClose}
+      className="w-[min(35rem,calc(100vw-2rem))] border border-glass-edge"
+    >
+      <form onSubmit={next}>
+        <div key={page} className="min-h-[22rem] animate-rise px-5 pt-6 sm:px-8 sm:pt-8">
           {page === 0 && (
             <Page
               title="Welcome to TabQuest"
-              text="Save the tabs of something you are working on, close them, and open them again with one click."
+              text="Save your tabs and next step together as a quest. When you come back, Resume opens those tabs in one click."
             >
               <TabsToCard />
             </Page>
           )}
           {page === 1 && (
-            <Page title="What are you working on?" text="Your first quest. You can also skip this.">
+            <Page
+              title="What are you working on?"
+              text="Name your first quest, or leave it blank to start later."
+            >
               <div className="grid gap-4">
                 <Field label="Quest">
                   {(id) => (
                     <Input
                       id={id}
                       autoFocus
-                      placeholder="Send the client proposal"
+                      placeholder="e.g. Plan a trip to Kyoto"
+                      required={Boolean(step.trim())}
+                      pattern=".*\S.*"
                       value={title}
                       onChange={(event) => setTitle(event.target.value)}
                     />
@@ -86,7 +106,7 @@ export const WelcomeDialog = ({ onClose, onStartTour }: WelcomeDialogProps) => {
                   {(id) => (
                     <Input
                       id={id}
-                      placeholder="Add the pricing table"
+                      placeholder="e.g. Compare train tickets"
                       value={step}
                       onChange={(event) => setStep(event.target.value)}
                     />
@@ -96,22 +116,24 @@ export const WelcomeDialog = ({ onClose, onStartTour }: WelcomeDialogProps) => {
             </Page>
           )}
           {page === 2 && (
-            <Page
-              title="Pick a theme"
-              text="Colours, fonts and layout can all be changed later in Customise."
-            >
+            <Page title="Pick a theme" text="You can change the colours, fonts and layout in Customise.">
               <ThemePicker withCustom={false} />
             </Page>
           )}
         </div>
-        <div className="flex items-center gap-2 px-9 pt-4 pb-8">
+        <div className="flex flex-wrap items-center gap-2 px-5 pt-5 pb-6 sm:px-8 sm:pb-8">
           <Dots count={PAGE_COUNT} current={page} />
           <span className="flex-1" />
-          <Button variant="ghost" onClick={page ? () => setPage(page - 1) : onClose}>
+          <Button variant="ghost" disabled={isSaving} onClick={page ? () => setPage(page - 1) : onClose}>
             {page ? 'Back' : 'Skip'}
           </Button>
-          <Button type="submit" variant="default">
-            {page === PAGE_COUNT - 1 ? 'Show me around' : 'Next'}
+          {lastPage && (
+            <Button disabled={isSaving} onClick={() => void finish(onStartTour)}>
+              Show me around
+            </Button>
+          )}
+          <Button type="submit" variant="default" disabled={isSaving}>
+            {lastPage ? 'Finish setup' : 'Next'}
           </Button>
         </div>
       </form>

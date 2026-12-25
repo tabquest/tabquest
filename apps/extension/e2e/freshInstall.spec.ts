@@ -1,6 +1,6 @@
 // A brand new install: the features a first-time user meets, with ordinary and extreme content.
 import assert from 'node:assert/strict';
-import { type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { measureContrast } from './support/contrast';
 import { ExtensionBrowser, readStorage, type StoredItems, takeShot, writeStorage } from './support/extension';
 import { localTimeIn, makeLink, makeQuest, makeTask } from './support/records';
@@ -66,6 +66,28 @@ test('a new install shows one question, no move notice, and saves no v1 keys', a
   assert.equal(await page.getByText('with all your data').count(), 0);
   assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), ['tq2:look', 'tq2:scene']);
   await takeShot(page, 'fresh');
+});
+
+test('quick entry stays available at the end of a long task list', async () => {
+  const plan = page.getByRole('region', { name: 'Tasks' });
+  await plan.getByText('No tasks for today').waitFor();
+  const tasks = Array.from({ length: 10 }, (_, index) =>
+    makeTask(`plan${index}`, { title: `Task ${index}` }),
+  );
+  await writeStorage(page, Object.fromEntries(tasks.map((task) => [`task:${task.id}`, task])));
+  const last = plan.getByRole('checkbox').last();
+  await last.waitFor();
+  assert.equal(await plan.getByRole('checkbox').count(), tasks.length);
+  await last.scrollIntoViewIfNeeded();
+  await plan.getByLabel('Quick task').fill('Pick up film');
+  await plan.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(plan.getByRole('checkbox', { name: 'Pick up film' })).toBeInViewport();
+  const saved = await readStorage(page);
+  const keys = Object.keys(saved).filter(
+    (key) => key.startsWith('task:plan') || saved[key]?.title === 'Pick up film',
+  );
+  await page.evaluate((items) => chrome.storage.local.remove(items), keys);
+  await plan.getByText('No tasks for today').waitFor();
 });
 
 test('contacts no server until asked', async () => {
@@ -437,4 +459,33 @@ test('an unreadable record is reported and never overwritten', async () => {
 
 test('no errors on any page', async () => {
   assert.deepEqual(browser.errors, []);
+});
+
+test('Finish setup keeps one quest after going back, without starting the tour', async () => {
+  const fresh = new ExtensionBrowser();
+  try {
+    fresh.installBuild();
+    await fresh.launch();
+    const tab = await fresh.openPage();
+    const dialog = tab.getByRole('dialog', { name: 'Welcome' });
+    const next = dialog.getByRole('button', { name: 'Next', exact: true });
+    await next.click();
+    await dialog.getByLabel('Quest', { exact: true }).fill('Kyoto trip');
+    await dialog.getByLabel('Next step').fill('Look up trains');
+    await next.click();
+    await dialog.getByRole('button', { name: 'Back' }).click();
+    await dialog.getByLabel('Next step').fill('Compare ticket prices');
+    await next.click();
+    await dialog.getByRole('button', { name: 'Finish setup' }).click();
+    await tab.getByRole('heading', { name: 'Compare ticket prices' }).waitFor();
+    assert.equal(await tab.getByRole('dialog').count(), 0);
+    await tab.reload();
+    await tab.getByRole('heading', { name: 'Compare ticket prices' }).waitFor();
+    const data = await readStorage(tab);
+    assert.equal(Object.keys(data).filter((key) => key.startsWith('quest:')).length, 1);
+    assert.equal(data.meta.welcomed, true);
+    assert.deepEqual(fresh.errors, []);
+  } finally {
+    await fresh.dispose();
+  }
 });

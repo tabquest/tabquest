@@ -19,18 +19,18 @@ const describeDue = (due: string): string =>
   });
 
 /** Reads a date or time off the end of the text, else uses the one in `place`. Undo keeps the words as typed. */
-export const addTypedTask = async (typed: string, place: TaskPlace = {}): Promise<boolean> => {
+export const addTypedTask = async (typed: string, place: TaskPlace = {}): Promise<Task | null> => {
   const fallbackDue = place.due ?? null;
   const { title, due } = parseDueText(typed, new Date(), fallbackDue);
   const task = newTask(title, { ...place, due: due ?? fallbackDue });
-  const saved = await applyChange(() => task && { put: { task: [task] } });
-  if (saved && task && due) {
+  if (!task || !(await applyChange(() => ({ put: { task: [task] } })))) return null;
+  if (due) {
     showToast(
       `${title.slice(0, 60)}: ${describeDue(due)}`,
       () => void applyChange(undoTypedDue(task.id, { title, due, typed, fallbackDue })),
     );
   }
-  return saved;
+  return task;
 };
 
 export const deleteTasksWithUndo = async (tasks: Task[]): Promise<void> => {

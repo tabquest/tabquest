@@ -50,7 +50,7 @@ export const SearchBox = ({ inputRef, onOpenLibrary }: SearchBoxProps) => {
   };
 
   return (
-    <search data-tour="search" className="relative z-40 block w-full">
+    <search data-tour="search" className="@container relative z-40 block w-full">
       <form
         className="flex h-12 outline-ring has-[input:focus-visible]:outline-2 items-center gap-1 glass rounded-control pr-1.5 pl-4"
         onSubmit={submit}
@@ -60,11 +60,12 @@ export const SearchBox = ({ inputRef, onOpenLibrary }: SearchBoxProps) => {
           ref={inputRef}
           role="combobox"
           aria-label="Search the web and TabQuest"
+          aria-keyshortcuts="/"
           aria-expanded={isOpen}
           aria-controls={listId}
           aria-activedescendant={isOpen && highlighted !== NONE ? `${listId}-${highlighted}` : undefined}
           autoComplete="off"
-          placeholder="Search"
+          placeholder="Search web & TabQuest"
           value={text}
           onChange={(event) => {
             setText(event.target.value);
@@ -73,7 +74,7 @@ export const SearchBox = ({ inputRef, onOpenLibrary }: SearchBoxProps) => {
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           onKeyDown={onKeyDown}
-          className="h-full min-w-0 flex-1 bg-transparent px-2 text-[1.0625rem] outline-none placeholder:text-muted-foreground"
+          className="h-full min-w-0 flex-1 bg-transparent px-2 text-base text-ellipsis outline-none placeholder:text-muted-foreground"
         />
         {USES_BROWSER_ENGINE && (
           <a
@@ -85,7 +86,7 @@ export const SearchBox = ({ inputRef, onOpenLibrary }: SearchBoxProps) => {
           </a>
         )}
         {!isFocused && (
-          <Kbd aria-hidden className="mr-2.5">
+          <Kbd aria-hidden className="mr-2.5 @max-[22rem]:hidden">
             /
           </Kbd>
         )}

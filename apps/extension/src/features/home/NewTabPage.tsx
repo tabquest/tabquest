@@ -46,8 +46,8 @@ const GuidedTour = lazy(async () => ({
   default: (await import('@/features/onboarding/GuidedTour')).GuidedTour,
 }));
 
-const QUEST_FIRST = 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]';
-const QUEST_LAST = 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]';
+const QUEST_FIRST = 'lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]';
+const QUEST_LAST = 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]';
 
 const markWelcomed = () => applyChange(({ meta }) => ({ meta: { ...meta, welcomed: true } }));
 
@@ -129,29 +129,38 @@ export const NewTabPage = ({ migrationProblem }: { migrationProblem: Error | nul
     <DayPlan key="tasks" inputRef={taskRef} onOpenLists={(group) => openLibrary('lists', group)} />
   );
   const cards = (layout === 'right' ? [taskColumn, questColumn] : [questColumn, taskColumn]).filter(Boolean);
-  const columns = cn(
-    'grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-3.5',
-    cards.length > 1 && (layout === 'right' ? QUEST_LAST : QUEST_FIRST),
-    cards.length === 1 && 'mx-auto w-full max-w-3xl',
-  );
+  const columns = layout === 'right' ? QUEST_LAST : QUEST_FIRST;
   return (
     <>
+      <Backdrop />
       <div
         id="home"
+        hidden={showsWelcome}
         inert={tour !== null}
-        className="mx-auto flex min-h-screen w-full max-w-[80rem] flex-col gap-3.5 px-6 py-4 lg:px-10 tall:gap-6 tall:py-7"
+        className="mx-auto flex min-h-screen w-full max-w-[77rem] flex-col gap-3 px-4 py-3 sm:px-6 lg:px-10 tall:gap-5 tall:py-6"
       >
-        <Backdrop />
         <PageHeader onSaveTabs={saveTabs} onShowNews={() => startTour(newStops(meta))}>
           <SearchBox inputRef={searchRef} onOpenLibrary={openLibrary} />
         </PageHeader>
         <Reminders />
-        {settings.showProgress && (
-          <div data-tour="progress" className="grid gap-x-12 gap-y-3 sm:grid-cols-2">
-            <TimeProgress />
-          </div>
-        )}
-        <main className={cn(columns, 'flex-1 lg:my-auto lg:max-h-[30rem]')}>{cards}</main>
+        <div
+          className={cn(
+            'my-auto flex flex-col gap-4 tall:gap-5',
+            cards.length === 1 && 'mx-auto w-full max-w-3xl',
+          )}
+        >
+          {settings.showProgress && (
+            <div
+              data-tour="progress"
+              className={cn('grid gap-x-6 gap-y-3 sm:grid-cols-2', cards.length > 1 && columns)}
+            >
+              <TimeProgress />
+            </div>
+          )}
+          <main className={cn('grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-4', cards.length > 1 && columns)}>
+            {cards}
+          </main>
+        </div>
         {startsPlain && showsQuest && (
           <Button className="glass self-center" onClick={openNewQuest}>
             Start a quest
@@ -184,7 +193,7 @@ export const NewTabPage = ({ migrationProblem }: { migrationProblem: Error | nul
           <GuidedTour stops={tour} onShow={(place) => setPanel(panelForTour(place))} onClose={endTour} />
         )}
       </Suspense>
-      <Toasts className="bottom-24" />
+      <Toasts className="lg:bottom-24" />
     </>
   );
 };

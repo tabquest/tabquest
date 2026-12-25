@@ -16,11 +16,16 @@ export const Clock = ({ isCentred = false }: { isCentred?: boolean }) => {
     .replace(/ ?[ap]m/i, '')
     .split(':');
   return (
-    <div className={cn('flex items-center gap-4', isCentred && '[@media(min-height:900px)]:flex-col')}>
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-x-4 gap-y-1',
+        isCentred && 'justify-center [@media(min-height:900px)]:flex-col',
+      )}
+    >
       <time
         className={cn(
           'leading-none font-medium tracking-[-0.035em] whitespace-nowrap',
-          isCentred ? 'text-6xl [@media(min-height:900px)]:text-[5.25rem]' : 'text-5xl tall:text-[3.5rem]',
+          isCentred ? 'text-6xl [@media(min-height:900px)]:text-[5.25rem]' : 'text-[2rem] sm:text-[2.5rem]',
           showSeconds && 'tabular-nums',
         )}
       >
@@ -34,10 +39,10 @@ export const Clock = ({ isCentred = false }: { isCentred?: boolean }) => {
       </time>
       <p
         className={cn(
-          'flex leading-snug whitespace-nowrap',
+          'flex text-sm leading-snug whitespace-nowrap sm:text-[0.9375rem]',
           isCentred
             ? 'flex-col [@media(min-height:900px)]:flex-row [@media(min-height:900px)]:gap-2'
-            : 'flex-col',
+            : 'flex-wrap gap-x-1.5 sm:flex-col',
         )}
       >
         <span className="font-medium">{now.toLocaleDateString([], { weekday: 'long' })}</span>

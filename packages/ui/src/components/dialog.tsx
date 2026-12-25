@@ -5,10 +5,13 @@ import { cn } from '../lib/cn';
 import { DialogsOnShow } from '../lib/dialogsOnShow';
 import { IconButton } from './button';
 
-const Overlay = () => (
+const Overlay = ({ dim }: { dim: boolean }) => (
   <DialogPrimitive.Overlay
     data-slot="dialog-overlay"
-    className="fixed inset-0 z-50 bg-[#05070d]/55 duration-200 data-[state=closed]:animate-out data-[state=closed]:fill-mode-forwards data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
+    className={cn(
+      'fixed inset-0 z-50 duration-200 data-[state=closed]:animate-out data-[state=closed]:fill-mode-forwards data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
+      dim && 'bg-[#05070d]/55',
+    )}
   />
 );
 
@@ -41,6 +44,8 @@ export interface DialogProps extends Omit<ComponentProps<typeof DialogPrimitive.
   actions?: ReactNode;
   /** Hides the title from sight, not from screen readers. */
   hideHeader?: boolean;
+  /** First-run setup has only the wallpaper behind it. */
+  dimBackground?: boolean;
   /** Drawn inside the dialog but outside its scrolling part, such as messages. */
   overlay?: ReactNode;
 }
@@ -52,6 +57,7 @@ export const Dialog = ({
   closesOutside = look === 'sheet',
   actions,
   hideHeader = false,
+  dimBackground = true,
   overlay,
   className,
   children,
@@ -71,7 +77,7 @@ export const Dialog = ({
   return (
     <DialogPrimitive.Root modal={isModal} open={isOpen} onOpenChange={(next) => !next && close()}>
       <DialogPrimitive.Portal>
-        {isOnShow && look !== 'panel' ? <Dimmed /> : <Overlay />}
+        {isOnShow && look !== 'panel' ? <Dimmed /> : <Overlay dim={dimBackground} />}
         <DialogPrimitive.Content
           data-slot={look}
           aria-describedby={undefined}

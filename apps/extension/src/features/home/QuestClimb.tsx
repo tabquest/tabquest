@@ -3,23 +3,14 @@ import { Check } from 'lucide-react';
 import { applyChange } from '@/actions/applyChange';
 import { finishStepWithUndo, finishWithUndo } from '@/actions/questActions';
 import { nextStep, setStepDone } from '@/domain/quests';
-import { ridgePath } from '@/features/appearance/ridges';
 import type { Quest, Step } from '@/storage/records';
-import { isSteep, pathPoints, pointOnPath, positionAt, SUMMIT, useStepRoom, visibleSteps } from './climb';
-
-const FAR_RIDGE = ridgePath([700, 640, 690, 600, 520, 560, 380, 240, 330, 250, 420], 17, 0.3);
+import { AlpineRange } from './AlpineRange';
+import { pathPoints, pointOnPath, positionAt, SUMMIT, useStepRoom, visibleSteps } from './climb';
 
 /** The mountain, the path up it and the part already walked. `walkedTo` is null when there is no quest. */
 const Slope = ({ walkedTo }: { walkedTo: number | null }) => (
   <>
-    <svg
-      aria-hidden="true"
-      className="absolute inset-0 size-full"
-      viewBox="0 0 1600 900"
-      preserveAspectRatio="none"
-    >
-      <path fill="var(--hill-far)" d={FAR_RIDGE} />
-    </svg>
+    <AlpineRange />
     <svg
       aria-hidden="true"
       className="absolute inset-0 size-full"
@@ -28,11 +19,11 @@ const Slope = ({ walkedTo }: { walkedTo: number | null }) => (
     >
       <polygon fill="var(--hill)" points={`${pathPoints(1)} 100,100 0,100`} />
       {walkedTo !== null && (
-        <g fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <g fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <polyline
             vectorEffect="non-scaling-stroke"
-            stroke="var(--input)"
-            strokeDasharray="0.5 8"
+            stroke="var(--trail)"
+            strokeDasharray="1 7"
             points={pathPoints(SUMMIT)}
           />
           {walkedTo > 0 && (
@@ -48,12 +39,11 @@ interface ClimbStepProps {
   questId: string;
   step: Step;
   isCurrent: boolean;
-  isSteep: boolean;
   /** Share of the card's width its label may take, in percent. */
   room: number;
 }
 
-const ClimbStep = ({ questId, step, isCurrent, isSteep, room }: ClimbStepProps) => {
+const ClimbStep = ({ questId, step, isCurrent, room }: ClimbStepProps) => {
   const toggle = () =>
     step.done ? applyChange(setStepDone(questId, step.id, false)) : finishStepWithUndo(questId, step);
   return (
@@ -68,13 +58,14 @@ const ClimbStep = ({ questId, step, isCurrent, isSteep, room }: ClimbStepProps) 
       <span className="grid size-8 place-items-center">
         <span
           className={cn(
-            'grid size-5 place-items-center rounded-full border-[2.5px] bg-(--hill) transition duration-300 ease-spring group-hover:scale-125',
-            step.done && 'border-brand bg-brand text-brand-foreground',
-            isCurrent && 'size-6 border-brand ring-5 ring-brand/25',
-            !step.done && !isCurrent && 'border-input',
+            'grid size-4 place-items-center rounded-full border-2 bg-popover transition duration-300 ease-spring group-hover:scale-110',
+            step.done && 'size-5 border-brand bg-brand text-brand-foreground',
+            isCurrent && 'size-5 border-brand ring-4 ring-brand/25',
+            !step.done && !isCurrent && 'border-(--trail)',
           )}
         >
           {step.done && <Check size={13} strokeWidth={3.2} />}
+          {isCurrent && <span className="size-2 rounded-full bg-brand" />}
         </span>
       </span>
       <span
@@ -82,7 +73,6 @@ const ClimbStep = ({ questId, step, isCurrent, isSteep, room }: ClimbStepProps) 
           'line-clamp-2 text-center text-sm leading-tight text-balance',
           isCurrent ? 'font-semibold' : 'text-muted-foreground',
           step.done && 'line-through',
-          isSteep && 'translate-x-1/4',
         )}
         style={{ width: 'max-content', maxWidth: `${room}cqw` }}
       >
@@ -93,12 +83,12 @@ const ClimbStep = ({ questId, step, isCurrent, isSteep, room }: ClimbStepProps) 
 };
 
 /** The flag from the logo. Clicking it finishes the quest. */
-const SummitFlag = ({ quest }: { quest: Quest | undefined }) => {
+const SummitFlag = ({ quest, showLabel }: { quest: Quest | undefined; showLabel: boolean }) => {
   const flag = (
     <svg
       viewBox="0 0 40 48"
       aria-hidden="true"
-      className="h-12 w-10 origin-bottom-left transition duration-300 ease-spring group-hover:scale-115"
+      className="h-10 w-8 max-w-[10cqw] origin-bottom-left transition duration-300 ease-spring group-hover:scale-110"
     >
       <path stroke="var(--foreground)" strokeWidth="3" strokeLinecap="round" d="M4 46V4" />
       <path fill="var(--brand)" d="M6 5c9-4 15 4 31 0l-6 10 6 10C21 29 15 21 6 25Z" />
@@ -113,11 +103,16 @@ const SummitFlag = ({ quest }: { quest: Quest | undefined }) => {
       className="group tip tip-end !absolute bottom-0 -left-1 rounded-sm"
     >
       {flag}
+      {showLabel && (
+        <span className="absolute top-full right-0 pt-2 text-sm font-semibold whitespace-nowrap group-hover:underline">
+          Finish
+        </span>
+      )}
     </button>
   );
 };
 
-/** The goal as a mountain: steps on the way up, the flag at the top. Fills the card it is in. */
+/** Give the climb its own row so wrapping controls can never cover a step or the flag. */
 export const QuestClimb = ({ quest }: { quest?: Quest }) => {
   const steps = quest?.steps ?? [];
   const shown = visibleSteps(steps, useStepRoom());
@@ -128,8 +123,10 @@ export const QuestClimb = ({ quest }: { quest?: Quest }) => {
   const walked = shown.length ? at(Math.max(0, current)) : 0;
   const walkedTo = isAllDone ? SUMMIT : walked;
   return (
-    <div className="@container absolute inset-0 overflow-hidden rounded-[inherit]">
-      <Slope walkedTo={quest ? walkedTo : null} />
+    <div className="@container relative mt-2 min-h-36 flex-1 last:rounded-b-[inherit]">
+      <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
+        <Slope walkedTo={steps.length ? walkedTo : null} />
+      </div>
       {quest && shown.length > 0 && (
         <ol aria-label="Steps on the climb" data-tour="climb" className="absolute inset-0">
           {shown.map((step, index) => (
@@ -138,15 +135,14 @@ export const QuestClimb = ({ quest }: { quest?: Quest }) => {
                 questId={quest.id}
                 step={step}
                 isCurrent={step === next}
-                isSteep={isSteep(at(index))}
-                room={Math.min(isSteep(at(index)) ? 16 : 20, 68 / shown.length)}
+                room={shown.length < 4 ? 22 : 20}
               />
             </li>
           ))}
         </ol>
       )}
       <div className="absolute" style={positionAt(SUMMIT)}>
-        <SummitFlag quest={quest} />
+        <SummitFlag quest={quest} showLabel={isAllDone} />
       </div>
     </div>
   );

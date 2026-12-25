@@ -25,7 +25,7 @@ export const Toasts = ({ className }: { className?: string }) => {
           {toast.undo && (
             <button
               type="button"
-              className="press -mr-2 rounded-sm px-2 underline decoration-1 underline-offset-4"
+              className="press -mr-2 shrink-0 rounded-sm px-2 underline decoration-1 underline-offset-4"
               onClick={undo}
             >
               Undo

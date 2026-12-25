@@ -32,6 +32,7 @@ test('every layout fits every window, and every card can be hidden', async () =>
       [1366, 768],
       [1920, 1080],
       [800, 900],
+      [390, 844],
     ] as const) {
       await page.setViewportSize({ width, height });
       await takeShot(page, `layout-${layout}-${width}`);
@@ -43,6 +44,9 @@ test('every layout fits every window, and every card can be hidden', async () =>
           ] as const,
       );
       assert.ok(sideways <= 0, `${layout} at ${width} overflows sideways by ${sideways}`);
+      const timer = await page.getByRole('button', { name: 'Focus 25 min' }).boundingBox();
+      const trail = await page.getByRole('list', { name: 'Steps on the climb' }).boundingBox();
+      assert.ok(timer && trail && timer.y + timer.height <= trail.y, `controls cover the climb at ${width}`);
       // The big clock takes a row of its own, so the smallest window may scroll a little.
       const mayScroll = width < 1280 || (layout === 'centre' && height < 768);
       if (!mayScroll) assert.ok(down <= 0, `${layout} at ${width}x${height} needs ${down}px of scrolling`);

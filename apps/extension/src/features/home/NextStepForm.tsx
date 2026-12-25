@@ -12,12 +12,14 @@ export const NextStepForm = ({ questId }: { questId: string }) => {
     void applyChange(addStep(questId, text));
   };
   return (
-    <form className="mt-4 flex w-full max-w-sm gap-2" onSubmit={add}>
+    <form className="flex max-w-sm min-w-0 flex-1 basis-56 gap-2" onSubmit={add}>
       <Input
         aria-label="Next step"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="Outline the first page"
+        className="min-w-0"
+        placeholder="Add a next step"
+        pattern=".*\S.*"
         required
       />
       <Button type="submit">Add</Button>

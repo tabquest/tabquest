@@ -1,34 +1,30 @@
-import type { CSSProperties } from 'react';
+import { Mountain } from 'lucide-react';
+import { QuestClimb } from '@/features/home/QuestClimb';
 import { SiteIcon } from '@/ui/SiteIcon';
 
 const SITES = [
   { name: 'Docs', url: 'https://docs.google.com' },
-  { name: 'YouTube', url: 'https://youtube.com' },
-  { name: 'GitHub', url: 'https://github.com' },
+  { name: 'Maps', url: 'https://maps.google.com' },
+  { name: 'Calendar', url: 'https://calendar.google.com' },
 ];
 
-/** Loose tabs gather into the button that opens them again. */
+/** A read-only example. Only the actual quest has a Resume button. */
 export const TabsToCard = () => (
-  <div aria-hidden className="relative rounded-lg bg-muted px-6 py-5">
-    <p className="text-[0.9375rem] text-muted-foreground">Buy a laptop for work</p>
-    <p className="mt-1 text-xl font-semibold tracking-tight">Compare the last two</p>
-    <span className="mt-4 inline-flex h-12 items-center rounded-control bg-primary pr-6 pl-2 font-medium text-primary-foreground">
-      {SITES.map(({ name, url }, index) => (
-        <span
-          key={url}
-          className="-mr-2 animate-in duration-1000 ease-out fill-mode-both fade-in-0 spin-in-12"
-          style={
-            {
-              animationDelay: `${250 + index * 160}ms`,
-              '--tw-enter-translate-x': `${60 + index * 110}px`,
-              '--tw-enter-translate-y': `${-90 + index * 24}px`,
-            } as CSSProperties
-          }
-        >
-          <SiteIcon url={url} name={name} size={30} />
-        </span>
-      ))}
-      <span className="ml-5">Resume 3 tabs</span>
-    </span>
+  <div aria-hidden className="flex flex-col rounded-lg bg-muted">
+    <div className="px-5 pt-5">
+      <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <Mountain size={17} /> Plan a trip to Kyoto
+      </p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight">Compare train tickets</p>
+      <div className="mt-3 flex items-center gap-1">
+        {SITES.map(({ name, url }) => (
+          <SiteIcon key={url} url={url} name={name} size={24} className="rounded-sm" />
+        ))}
+        <span className="ml-1.5 text-sm text-muted-foreground">3 saved tabs</span>
+      </div>
+    </div>
+    <div className="h-26 overflow-hidden rounded-b-[inherit]">
+      <QuestClimb />
+    </div>
   </div>
 );

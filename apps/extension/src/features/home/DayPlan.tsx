@@ -1,5 +1,6 @@
+import { Kbd } from '@tabquest/ui/badge';
 import { Button } from '@tabquest/ui/button';
-import { Plus } from 'lucide-react';
+import { ArrowUpRight, Plus } from 'lucide-react';
 import { type RefObject, type SubmitEvent, useState } from 'react';
 import { applyChange } from '@/actions/applyChange';
 import { addTypedTask } from '@/actions/taskActions';
@@ -13,11 +14,9 @@ import { NewMark } from './NewMark';
 import { TaskRow } from './TaskRow';
 import { WeekStrip } from './WeekStrip';
 
-const MAX_ROWS = 4;
-
 export interface DayPlanProps {
   inputRef: RefObject<HTMLInputElement | null>;
-  /** `group` is `overdue` or a day, YYYY-MM-DD. */
+  /** Open the lists, optionally at a particular group. */
   onOpenLists: (group?: string) => void;
 }
 
@@ -26,6 +25,7 @@ export const DayPlan = ({ inputRef, onOpenLists }: DayPlanProps) => {
   const state = useAppState();
   const now = useNow('minute');
   const [text, setText] = useState('');
+  const [addedId, setAddedId] = useState<string | null>(null);
   /** null follows today, so a page left open overnight moves on by itself. */
   const [picked, setPicked] = useState<string | null>(null);
 
@@ -33,65 +33,93 @@ export const DayPlan = ({ inputRef, onOpenLists }: DayPlanProps) => {
   const day = picked && isThisWeek(picked, now) ? picked : today;
   const isToday = day === today;
   const { overdue, today: dueToday } = dueTasks(state, now);
-  const open = openTasks(state);
-  const inbox = open
+  const inbox = openTasks(state)
     .filter((task) => task.listId === null && !task.due)
     .sort((a, b) => b.createdAt - a.createdAt);
   const tasks = isToday ? [...overdue, ...dueToday, ...inbox] : tasksDueOn(state, day);
-  const shown = tasks.slice(0, MAX_ROWS);
-  const hiddenCount = (isToday ? open.length : tasks.length) - shown.length;
+  const overdueTasks = new Set(overdue);
 
   const pick = (next: string) => {
+    setAddedId(null);
     setPicked(next === today ? null : next);
     void applyChange(markFeaturesSeen(['week']));
   };
   const add = async (event: SubmitEvent) => {
     event.preventDefault();
-    if (await addTypedTask(text, isToday ? {} : { due: day })) setText('');
+    const saved = await addTypedTask(text, isToday ? {} : { due: day });
+    if (saved) {
+      setText('');
+      setAddedId(saved.id);
+    }
   };
   return (
-    <section aria-label="Tasks" className="glass flex animate-rise flex-col rounded-2xl p-6 tall:p-7">
-      <div className="-mt-1.5 mb-2 flex min-h-9 items-center gap-3">
-        <h2 className="text-xl font-semibold tracking-tight">{isToday ? 'Today' : nameDay(day)}</h2>
+    <section
+      aria-label="Tasks"
+      className="glass flex min-w-0 flex-col rounded-xl px-5 pt-4 pb-3 sm:px-6 tall:pt-5 tall:pb-4"
+    >
+      <div className="mb-3 flex min-h-9 flex-wrap items-center gap-2">
+        <h2 className="text-2xl font-semibold tracking-tight">{isToday ? 'Today' : nameDay(day)}</h2>
         <NewMark feature="week" />
+        {overdue.length > 0 && isToday && (
+          <Button variant="destructive" size="sm" className="px-2" onClick={() => onOpenLists('overdue')}>
+            {overdue.length} overdue
+          </Button>
+        )}
         <Button
-          variant={overdue.length ? 'destructive' : 'ghost'}
+          variant="ghost"
           size="sm"
-          className="-mr-3.5 ml-auto"
-          onClick={() => onOpenLists(overdue.length ? 'overdue' : undefined)}
+          className="-mr-2 ml-auto gap-1 px-2 text-muted-foreground hover:text-foreground"
+          onClick={() => onOpenLists()}
         >
-          {overdue.length ? `${overdue.length} overdue` : 'All lists'}
+          All lists <ArrowUpRight size={16} />
         </Button>
       </div>
       <WeekStrip now={now} selected={day} busyDays={dueDays(state)} onSelect={pick} />
-      <div className="mt-2">
-        {shown.map((task) => (
-          <TaskRow key={task.id} task={task} isOverdue={overdue.includes(task)} />
-        ))}
-        <form data-tour="task" className={INLINE_FORM} onSubmit={(event) => void add(event)}>
-          <Plus aria-hidden size={22} className="shrink-0 text-muted-foreground" />
-          <input
-            ref={inputRef}
-            aria-label="Quick task"
-            title="Shortcut: Q"
-            autoComplete="off"
-            placeholder={isToday ? 'Call mum tomorrow 5pm' : `Add to ${nameDay(day)}`}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            className="h-10 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
-          />
-          {hiddenCount > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="-mr-3.5"
-              onClick={() => onOpenLists(isToday ? undefined : day)}
-            >
-              {hiddenCount} more
-            </Button>
-          )}
-        </form>
+      <div className="relative mt-4 min-h-40 flex-1 border-y border-border">
+        {tasks.length ? (
+          <div
+            key={day}
+            className="absolute -inset-x-1 inset-y-0 overflow-y-auto px-1 py-1.5 [scrollbar-width:thin]"
+          >
+            {tasks.map((task) => (
+              <TaskRow
+                key={task.id}
+                task={task}
+                isOverdue={overdueTasks.has(task)}
+                reveal={task.id === addedId}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
+            <p className="font-medium">{isToday ? 'No tasks for today' : `No tasks for ${nameDay(day)}`}</p>
+            <p className="max-w-[30ch] text-sm text-balance text-muted-foreground">
+              Try “Call Mum at 5pm” to set a reminder.
+            </p>
+          </div>
+        )}
       </div>
+      <form data-tour="task" className={`${INLINE_FORM} mt-2`} onSubmit={(event) => void add(event)}>
+        <Plus aria-hidden size={20} className="shrink-0 text-muted-foreground" />
+        <input
+          ref={inputRef}
+          aria-label="Quick task"
+          aria-keyshortcuts="Q"
+          title="Shortcut: Q"
+          autoComplete="off"
+          placeholder={isToday ? 'Add a task' : `Add to ${nameDay(day)}`}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          className="h-10 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+        />
+        {text.trim() ? (
+          <Button type="submit" size="sm">
+            Add
+          </Button>
+        ) : (
+          <Kbd aria-hidden>Q</Kbd>
+        )}
+      </form>
     </section>
   );
 };

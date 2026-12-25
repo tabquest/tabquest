@@ -19,7 +19,7 @@ export const FavouriteSites = ({ onEdit }: { onEdit: () => void }) => {
     <nav
       aria-label="Favourite sites"
       data-tour="favourites"
-      className="flex flex-wrap items-center justify-center gap-2.5 border-x border-border px-4"
+      className="flex flex-wrap items-center justify-center gap-2.5 border-x border-border px-2 sm:px-4"
     >
       {sites.map((site, index) => (
         <a
@@ -35,16 +35,29 @@ export const FavouriteSites = ({ onEdit }: { onEdit: () => void }) => {
           }}
           className={ICON}
         >
-          <SiteIcon url={site.url} name={site.name} size={38} askGoogle={state.settings.siteIcons} />
+          <SiteIcon
+            url={site.url}
+            name={site.name}
+            size={34}
+            className="rounded-sm"
+            askGoogle={state.settings.siteIcons}
+          />
         </a>
       ))}
       <button
         type="button"
         onClick={onEdit}
         aria-label="Edit favourites"
-        className={cn(ICON, 'grid size-9.5 place-items-center bg-secondary')}
+        className={cn(ICON, 'flex h-8.5 items-center justify-center gap-2 px-2 hover:bg-muted')}
       >
-        {sites.length ? <Pencil size={18} /> : <Plus size={20} />}
+        {sites.length ? (
+          <Pencil size={16} />
+        ) : (
+          <>
+            <Plus size={18} />
+            <span className="hidden text-[0.9375rem] font-medium sm:inline">Add favourites</span>
+          </>
+        )}
       </button>
     </nav>
   );

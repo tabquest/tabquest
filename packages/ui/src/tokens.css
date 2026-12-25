@@ -29,6 +29,7 @@
   --color-accent-foreground: var(--foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
+  --color-glass-edge: var(--glass-edge);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-brand: var(--brand);
@@ -40,7 +41,7 @@
   --radius-xl: calc(22px * var(--corner, 1));
   --radius-2xl: calc(28px * var(--corner, 1));
   /* Buttons and the search box. */
-  --radius-control: var(--control-corner, 14px);
+  --radius-control: var(--control-corner, 11px);
 
   --shadow-lift: 0 1px 2px rgb(6 10 20 / 0.08), 0 18px 48px -16px rgb(6 10 20 / 0.42);
 
@@ -76,11 +77,11 @@
   --accent-c: var(--c);
 
   --sky:
-    radial-gradient(75% 46% at 62% 62%, oklch(0.62 calc(0.1 * var(--c)) var(--glow) / 0.75), transparent 72%),
+    radial-gradient(75% 46% at 62% 62%, oklch(0.64 calc(0.105 * var(--c)) var(--h) / 0.8), transparent 72%),
     linear-gradient(
-      oklch(0.17 calc(0.04 * var(--c)) var(--h)),
-      oklch(0.27 calc(0.06 * var(--c)) var(--h)) 34%,
-      oklch(0.44 calc(0.08 * var(--c)) var(--h)) 66%
+      oklch(0.19 calc(0.046 * var(--c)) calc(var(--h) + 15)),
+      oklch(0.31 calc(0.067 * var(--c)) var(--h)) 34%,
+      oklch(0.56 calc(0.08 * var(--c)) var(--h)) 66%
     );
   --ridge-1: oklch(0.46 calc(0.065 * var(--c)) var(--h));
   --ridge-2: oklch(0.37 calc(0.065 * var(--c)) var(--h));
@@ -103,23 +104,30 @@
   --brand: oklch(0.84 calc(0.13 * var(--accent-c)) var(--accent-h));
   --brand-foreground: oklch(0.22 calc(0.05 * var(--accent-c)) var(--accent-h));
 
-  --glass-fill: 58%;
+  --glass-fill: 78%;
   --glass-blur: 30px;
-  --glass-edge: oklch(1 0 0 / 0.14);
-  --glass-shine: oklch(1 0 0 / 0.12);
-  --hill: oklch(0.31 calc(0.06 * var(--c)) var(--h));
-  --hill-far: oklch(0.4 calc(0.065 * var(--c)) var(--h) / 0.75);
+  --glass-edge: oklch(1 0 0 / 0.16);
+  --glass-shine: oklch(1 0 0 / 0.05);
+  --hill: oklch(0.29 calc(0.04 * var(--c)) var(--h));
+  --hill-far: oklch(0.425 calc(0.065 * var(--c)) var(--h));
+  --summits: oklch(0.52 calc(0.06 * var(--c)) var(--h));
+  --snow: oklch(0.77 calc(0.04 * var(--c)) var(--h));
+  --sun: oklch(0.94 calc(0.02 * var(--c)) var(--h));
+  --pines: oklch(0.35 calc(0.055 * var(--c)) var(--h));
+  --trail: oklch(0.71 calc(0.04 * var(--c)) var(--h));
+  --glass-shadow: 0 1px 3px rgb(6 10 20 / 0.06), 0 10px 36px -12px rgb(6 10 20 / 0.23);
 }
 :root[data-scene="dusk"] {
   --sky:
-    radial-gradient(85% 52% at 60% 64%, oklch(0.8 calc(0.13 * var(--c)) var(--glow)), transparent 74%),
+    radial-gradient(90% 42% at 65% 64%, oklch(0.9 calc(0.13 * var(--c)) var(--glow)), transparent 82%),
     linear-gradient(
-      oklch(0.29 calc(0.06 * var(--c)) var(--h)),
-      oklch(0.42 calc(0.075 * var(--c)) var(--h)) 36%,
-      oklch(0.66 calc(0.09 * var(--c)) var(--glow)) 72%
+      oklch(0.29 calc(0.06 * var(--c)) calc(var(--h) + 17)),
+      oklch(0.4 calc(0.065 * var(--c)) calc(var(--h) + 26)) 30%,
+      oklch(0.75 calc(0.1 * var(--c)) calc(var(--glow) - 27)) 54%,
+      oklch(0.85 calc(0.12 * var(--c)) var(--glow)) 69%
     );
-  --ridge-1: oklch(0.55 calc(0.07 * var(--c)) var(--h));
-  --ridge-2: oklch(0.45 calc(0.07 * var(--c)) var(--h));
+  --ridge-1: oklch(0.61 calc(0.065 * var(--c)) calc(var(--h) + 60));
+  --ridge-2: oklch(0.47 calc(0.07 * var(--c)) calc(var(--h) + 28));
   --ridge-3: oklch(0.36 calc(0.06 * var(--c)) var(--h));
   --ridge-4: oklch(0.275 calc(0.05 * var(--c)) var(--h));
   --ridge-5: oklch(0.2 calc(0.04 * var(--c)) var(--h));
@@ -127,9 +135,13 @@
   --stars: 0;
   --background: oklch(0.24 calc(0.04 * var(--c)) var(--h));
   --popover: oklch(0.265 calc(0.04 * var(--c)) var(--h));
-  --glass-fill: 62%;
-  --hill: oklch(0.35 calc(0.065 * var(--c)) var(--h));
-  --hill-far: oklch(0.5 calc(0.075 * var(--c)) var(--h) / 0.6);
+  --glass-fill: 80%;
+  --hill: oklch(0.32 calc(0.045 * var(--c)) var(--h));
+  --hill-far: oklch(0.46 calc(0.07 * var(--c)) var(--h));
+  --summits: oklch(0.57 calc(0.045 * var(--c)) var(--h));
+  --snow: oklch(0.84 calc(0.07 * var(--c)) var(--glow));
+  --sun: oklch(0.87 calc(0.13 * var(--c)) var(--glow));
+  --pines: oklch(0.38 calc(0.055 * var(--c)) var(--h));
 }
 :root[data-scene="day"] {
   color-scheme: light;
@@ -138,15 +150,15 @@
   --sky:
     radial-gradient(80% 50% at 62% 60%, oklch(0.97 calc(0.035 * var(--c)) var(--glow)), transparent 74%),
     linear-gradient(
-      oklch(0.83 calc(0.065 * var(--c)) var(--h)),
-      oklch(0.91 calc(0.04 * var(--c)) var(--h)) 45%,
+      oklch(0.875 calc(0.05 * var(--c)) var(--h)),
+      oklch(0.96 calc(0.015 * var(--c)) var(--h)) 37%,
       oklch(0.96 calc(0.02 * var(--c)) var(--glow)) 75%
     );
-  --ridge-1: oklch(0.82 calc(0.045 * var(--c)) var(--h));
-  --ridge-2: oklch(0.73 calc(0.06 * var(--c)) var(--h));
-  --ridge-3: oklch(0.63 calc(0.07 * var(--c)) var(--h));
-  --ridge-4: oklch(0.52 calc(0.07 * var(--c)) var(--h));
-  --ridge-5: oklch(0.42 calc(0.06 * var(--c)) var(--h));
+  --ridge-1: oklch(0.86 calc(0.03 * var(--c)) var(--h));
+  --ridge-2: oklch(0.76 calc(0.055 * var(--c)) var(--h));
+  --ridge-3: oklch(0.65 calc(0.064 * var(--c)) var(--h));
+  --ridge-4: oklch(0.51 calc(0.065 * var(--c)) var(--h));
+  --ridge-5: oklch(0.39 calc(0.05 * var(--c)) var(--h));
   --mist: oklch(0.93 calc(0.025 * var(--c)) var(--h));
   --stars: 0;
 
@@ -162,11 +174,17 @@
   --brand: oklch(0.47 calc(0.14 * var(--accent-c)) var(--accent-h));
   --brand-foreground: oklch(0.99 0 0);
 
-  --glass-fill: 66%;
+  --glass-fill: 85%;
   --glass-edge: oklch(1 0 0 / 0.7);
   --glass-shine: oklch(1 0 0 / 0.8);
-  --hill: oklch(0.86 calc(0.05 * var(--c)) var(--h));
-  --hill-far: oklch(0.78 calc(0.055 * var(--c)) var(--h) / 0.55);
+  --hill: oklch(0.925 calc(0.028 * var(--c)) var(--h));
+  --hill-far: oklch(0.755 calc(0.063 * var(--c)) var(--h));
+  --summits: oklch(0.845 calc(0.045 * var(--c)) var(--h));
+  --snow: oklch(0.985 calc(0.01 * var(--c)) var(--glow));
+  --sun: oklch(0.87 calc(0.1 * var(--c)) var(--glow));
+  --pines: oklch(0.66 calc(0.075 * var(--c)) var(--h));
+  --trail: oklch(0.49 calc(0.05 * var(--c)) var(--h));
+  --glass-shadow: 0 1px 3px rgb(6 10 20 / 0.04), 0 10px 36px -12px rgb(6 10 20 / 0.15);
 }
 
 /* How much of the wallpaper shows through a card. */
@@ -174,7 +192,9 @@
   --glass-fill: 40%;
   --glass-blur: 22px;
 }
-:root[data-glass="clear"][data-scene="dusk"],
+:root[data-glass="clear"][data-scene="dusk"] {
+  --glass-fill: 65%;
+}
 :root[data-glass="clear"][data-scene="day"] {
   --glass-fill: 58%;
 }
@@ -197,8 +217,8 @@
   background: color-mix(in oklab, var(--popover) var(--glass-fill), transparent);
   box-shadow:
     inset 0 1px 0 var(--glass-shine),
-    var(--shadow-lift);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+    var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur));
 }
 /* Nothing behind a solid card is visible, so do not pay for the blur. */
 :root[data-glass="solid"] .glass {

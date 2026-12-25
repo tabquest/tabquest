@@ -8,10 +8,13 @@ The page is **a few sheets of glass over a mountain**. The mountain is the one f
 | --- | --- |
 | The next step is the largest text, on the largest card | You need to know what to do, not what the quest is called. |
 | Steps are points on a path, the flag finishes the quest | You see how far you are without reading. Ticking a step never finishes the quest by itself. |
+| The climb has its own row below the actions | A long next step or a second row of buttons must leave each point and the flag in reach. |
 | One filled button: Resume | It is what people come for. |
 | Glass only on the search box, Save tabs, the two cards and the dock | When everything is a box, nothing stands out. A new part goes inside one of these. |
 | Other quests are the foot of the quest card, not cards of their own | Same reason. |
 | Day and year in progress are thin rulers | TabQuest is known for them, but they are not what the page is about. |
+| The week and Add a task stay in place while the list scrolls | You can switch days or add a task without losing your place. Examples belong in the empty state so they never look like real tasks. |
+| Setup shows one example quest and offers the tour separately | People can save a first quest and get straight to work. |
 | The sky follows the clock | It is the only decoration, and it means something. |
 | One accent colour, on what is happening now | Colour used everywhere says nothing. |
 | An empty quest asks "What is the next step?" | The page never makes up a step. |
@@ -42,6 +45,7 @@ It answers something the person did, and is over in half a second. With "reduce 
 
 - Text is 14px or larger and at least 4.5:1 against what is behind it (3:1 when large). `e2e/themes.spec.ts` measures this in every theme and light.
 - The page fits 1280x640 without scrolling. Only the big clock layout may scroll there.
+- At 390px wide the cards stack. Check that the search box, Save tabs and the whole climb fit without horizontal scrolling.
 - Everything works from the keyboard and shows where the focus is.
 - No gradient text, no glow, no movement that repeats by itself.
 

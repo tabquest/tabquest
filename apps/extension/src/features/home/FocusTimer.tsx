@@ -15,7 +15,8 @@ export const FocusTimer = ({ questId }: { questId: string }) => {
     return (
       <Button
         data-tour="timer"
-        className="backdrop-blur-md"
+        variant="ghost"
+        className="px-3 text-muted-foreground hover:text-foreground"
         onClick={() => void applyChange(startFocus(questId))}
       >
         <Timer size={18} /> Focus {FOCUS_MINUTES} min
@@ -26,7 +27,7 @@ export const FocusTimer = ({ questId }: { questId: string }) => {
   return (
     <Button
       data-tour="timer"
-      className="backdrop-blur-md"
+      className="px-3"
       onClick={() => void applyChange(stopFocus())}
       title={secondsLeft ? 'Stop focus. The toolbar icon shows ✓ when time is up.' : 'Clear'}
     >

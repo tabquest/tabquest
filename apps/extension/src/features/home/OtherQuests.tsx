@@ -18,8 +18,7 @@ export const OtherQuests = ({ onOpenQuests, onNewQuest }: OtherQuestsProps) => {
     <section
       aria-label="Other quests"
       data-tour="quests"
-      // Hill-coloured, so the mountain above stands on it. One pixel up hides the seam.
-      className="relative -mt-px flex items-center gap-1 rounded-b-[inherit] bg-(--hill) px-3 pb-3 in-data-list-open:bg-transparent tall:px-4"
+      className="flex flex-wrap items-center gap-1 rounded-b-[inherit] border-t border-border px-2 py-2 sm:flex-nowrap sm:px-4 tall:py-3"
     >
       {others.map((quest) => (
         <button
@@ -27,15 +26,15 @@ export const OtherQuests = ({ onOpenQuests, onNewQuest }: OtherQuestsProps) => {
           type="button"
           title="Make this the current quest"
           onClick={() => void bringToFront(makeCurrent(quest.id))}
-          className="press min-w-0 rounded-md px-3 py-1.5 text-left hover:bg-muted"
+          className="press min-w-0 flex-1 basis-28 rounded-md px-3 py-1.5 text-left hover:bg-muted"
         >
-          <span className="block truncate text-[0.9375rem] font-medium">{quest.title}</span>
+          <span className="block truncate text-[0.9375rem] font-semibold">{quest.title}</span>
           <span className="block truncate text-sm text-muted-foreground">
             {nextStep(quest)?.text ?? 'Choose a next step'}
           </span>
         </button>
       ))}
-      <span className="ml-auto flex">
+      <span className="ml-auto flex flex-wrap">
         {waiting > 0 && (
           <Button variant="ghost" size="sm" onClick={onOpenQuests}>
             {waiting} waiting

@@ -1,8 +1,8 @@
 import { HEIGHT, RIDGES, WIDTH } from './ridges';
 
-const STARS = Array.from({ length: 46 }, (_, index) => ({
+const STARS = Array.from({ length: 84 }, (_, index) => ({
   x: (index * 367) % WIDTH,
-  y: (index * 131) % 330,
+  y: (index * index * 139) % 330,
   r: index % 7 ? 0.8 : 1.2,
 }));
 
@@ -21,9 +21,9 @@ export const Mountains = () => (
         </linearGradient>
       ))}
     </defs>
-    <g fill="#fff" style={{ opacity: 'var(--stars)' }}>
+    <g fill="var(--snow)" style={{ opacity: 'var(--stars)' }}>
       {STARS.map(({ x, y, r }) => (
-        <circle key={x} cx={x} cy={y} r={r} opacity={0.34 - y / 1200} />
+        <circle key={x} cx={x} cy={y} r={r} opacity={0.32 - y / 1300} />
       ))}
     </g>
     {RIDGES.map((path, index) => (
