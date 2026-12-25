@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { addTask, dueReminders, dueTasks, editTask, nextReminderTime, toggleTask } from '@/domain/tasks';
+import {
+  addTask,
+  dueReminders,
+  dueTasks,
+  editTask,
+  newTask,
+  nextReminderTime,
+  toggleTask,
+  undoTypedDue,
+} from '@/domain/tasks';
 import { titles } from '../support/fixtures';
 import { openTestDatabase } from '../support/testDatabase';
 
@@ -25,5 +34,37 @@ describe('tasks', () => {
     expect(nextReminderTime(db.getState(), now.getTime())).toBe(new Date(2026, 11, 24, 13).getTime());
     await db.update(toggleTask(id));
     expect(nextReminderTime(db.getState(), now.getTime())).toBeNull();
+  });
+
+  describe('undo of a date read from the text', () => {
+    const typed = {
+      title: 'Pay rent',
+      due: '2026-12-25T09:00',
+      typed: ' Pay rent friday 9am',
+      fallbackDue: null,
+    };
+    const openWithTypedTask = async () => {
+      const { db } = await openTestDatabase();
+      const task = newTask(typed.title, { due: typed.due })!;
+      await db.update(() => ({ put: { task: [task] } }));
+      return { db, id: task.id };
+    };
+    it('gives the typed words back', async () => {
+      const { db, id } = await openWithTypedTask();
+      await db.update(undoTypedDue(id, typed));
+      expect(db.getState().task[id]).toMatchObject({ title: 'Pay rent friday 9am', due: null });
+    });
+    it('keeps what was changed since', async () => {
+      const { db, id } = await openWithTypedTask();
+      await db.update(editTask(id, { title: 'Pay the rent', due: '2026-12-31', doneAt: 5 }));
+      await db.update(undoTypedDue(id, typed));
+      expect(db.getState().task[id]).toMatchObject({ title: 'Pay the rent', due: '2026-12-31', doneAt: 5 });
+    });
+    it('does not bring back a deleted task', async () => {
+      const { db, id } = await openWithTypedTask();
+      await db.update(() => ({ remove: { task: [id] } }));
+      await db.update(undoTypedDue(id, typed));
+      expect(db.getState().task).toEqual({});
+    });
   });
 });

@@ -81,6 +81,27 @@ export const editTask =
     return { put: { task: [next] } };
   };
 
+export interface TypedTask {
+  /** What was read out of the text. */
+  title: string;
+  due: string;
+  /** The words exactly as typed, and the date the task would have had without reading them. */
+  typed: string;
+  fallbackDue: string | null;
+}
+
+/** Takes back only the date that was read from the text. Anything changed since then stays. */
+export const undoTypedDue =
+  (id: string, { title, due, typed, fallbackDue }: TypedTask): Decide =>
+  (state) => {
+    const task = state.task[id];
+    if (!task) return null;
+    return editTask(id, {
+      title: task.title === title ? typed.trim() : task.title,
+      due: task.due === due ? fallbackDue : task.due,
+    })(state);
+  };
+
 export const toggleTask =
   (id: string): Decide =>
   (state) => {

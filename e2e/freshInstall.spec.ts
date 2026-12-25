@@ -110,7 +110,14 @@ test('focus timer counts down, survives a reload, stops', async () => {
   await page.getByRole('button', { name: 'Focus 25 min' }).click();
   await page.getByRole('button', { name: /(25:00|24:\d\d)/ }).waitFor();
   await page.reload();
-  await page.getByRole('button', { name: /(25:00|24:\d\d)/ }).click();
+  const stop = page.getByRole('button', { name: /(25:00|24:\d\d)/ });
+  // Ticking the last step must not hide the Stop button of a running timer.
+  await page.getByRole('checkbox', { name: 'Outline it' }).click();
+  await page.getByRole('heading', { name: /All steps done/ }).waitFor();
+  await stop.waitFor();
+  await page.getByRole('checkbox', { name: 'Outline it' }).click();
+  await page.getByRole('heading', { name: 'Outline it' }).waitFor();
+  await stop.click();
   await page.getByRole('button', { name: 'Focus 25 min' }).waitFor();
 });
 
@@ -181,6 +188,30 @@ test('bookmark, note, list and task can be made; deleting a list keeps its tasks
   await lib.getByRole('button', { name: 'Delete Home' }).click();
   await lib.getByRole('button', { name: /^Inbox/ }).click();
   await lib.getByRole('button', { name: 'Fix the tap', exact: true }).waitFor();
+
+  const newTask = lib.getByLabel('New task');
+  await newTask.fill('Pay rent tomorrow 9am');
+  await lib.getByRole('button', { name: /^Overdue/ }).click();
+  await newTask.waitFor({ state: 'detached' });
+  await lib.getByRole('button', { name: /^Today/ }).click();
+  assert.equal(await newTask.inputValue(), 'Pay rent tomorrow 9am', 'the draft survives switching lists');
+  await page.keyboard.press('Escape');
+});
+
+test('Today reads a typed date, and uses today when there is none', async () => {
+  await page.getByRole('button', { name: 'Library' }).click();
+  const lib = page.getByRole('dialog').first();
+  await lib.getByRole('tab', { name: 'Lists' }).click();
+  await lib.getByRole('button', { name: /^Today/ }).click();
+  const savedTask = async (title: string) =>
+    Object.values(await readStorage(page)).find((item) => item.title === title);
+  for (const text of ['Pay rent tomorrow 9am', 'Water plants']) {
+    await lib.getByLabel('New task').fill(text);
+    await page.keyboard.press('Enter');
+    await waitUntil('form cleared', async () => !(await lib.getByLabel('New task').inputValue()));
+  }
+  assert.match((await savedTask('Pay rent')).due, /T09:00$/);
+  assert.equal((await savedTask('Water plants')).due.length, 10);
   await page.keyboard.press('Escape');
 });
 
@@ -270,6 +301,26 @@ test('right-click saves a page in the current quest; "tq" finds that quest and r
   }, found[0]?.content);
   await tab.waitForURL(url);
   await tab.close();
+});
+
+test("resuming while on one of the quest's pages keeps that page and opens the missing one", async () => {
+  const [here, missing] = [browser.siteUrl('here'), browser.siteUrl('missing')];
+  const tabs = [here, missing].map((address) => ({ url: address, title: address }));
+  await writeStorage(page, { 'quest:two': makeQuest('two', { title: 'Two pages', rank: 90, tabs }) });
+  const tab = await browser.context.newPage();
+  await tab.goto(here);
+  await tab.bringToFront();
+  const opened = browser.context.waitForEvent('page');
+  await browser.worker.evaluate(() => {
+    // @ts-expect-error dispatch is missing from the types.
+    chrome.omnibox.onInputEntered.dispatch('#two', 'currentTab');
+  });
+  const other = await opened;
+  await other.waitForURL(missing);
+  assert.equal(tab.url(), here);
+  await other.close();
+  await tab.close();
+  await page.evaluate(() => chrome.storage.local.remove('quest:two'));
 });
 
 test('weather: asks only after a city is set, reads the answer, keeps it for the next tab', async () => {

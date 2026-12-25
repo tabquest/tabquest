@@ -2,6 +2,7 @@ import { Pencil } from 'lucide-react';
 import { resumeQuest } from '@/actions/tabActions';
 import { nextStep } from '@/domain/quests';
 import type { Quest } from '@/storage/records';
+import { useAppState } from '@/storage/useAppState';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
 import { attempt } from '@/ui/toastStore';
@@ -22,7 +23,10 @@ export interface QuestHeroProps {
 
 /** What you were doing and the one button that takes you back to it. */
 export const QuestHero = ({ quest, onEdit, onSaveTabs }: QuestHeroProps) => {
+  const { focus } = useAppState();
   const hasNextStep = nextStep(quest) !== undefined;
+  // A running timer keeps its Stop button after the last step is ticked.
+  const showsTimer = hasNextStep || focus?.questId === quest.id;
   const tabCount = quest.tabs.length;
   return (
     <section aria-label="Current quest">
@@ -50,7 +54,7 @@ export const QuestHero = ({ quest, onEdit, onSaveTabs }: QuestHeroProps) => {
             Save open tabs here
           </Button>
         )}
-        {hasNextStep && <FocusTimer questId={quest.id} />}
+        {showsTimer && <FocusTimer questId={quest.id} />}
       </div>
       {quest.note && <p className="mt-4 line-clamp-2 max-w-[60ch] text-soft">{quest.note}</p>}
     </section>

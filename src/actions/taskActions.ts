@@ -1,5 +1,5 @@
 import { parseDueText } from '@/domain/dueText';
-import { dueTime, hasClockTime, newTask, toggleTask } from '@/domain/tasks';
+import { dueTime, hasClockTime, newTask, type TaskPlace, toggleTask, undoTypedDue } from '@/domain/tasks';
 import type { Task } from '@/storage/records';
 import { showToast } from '@/ui/toastStore';
 import { applyChange } from './applyChange';
@@ -18,16 +18,16 @@ const describeDue = (due: string): string =>
     ...(hasClockTime(due) ? { hour: 'numeric', minute: '2-digit' } : {}),
   });
 
-/** Reads a date or time off the end of the text. Undo keeps the words as typed instead. */
-export const addTypedTask = async (typed: string, listId: string | null = null): Promise<boolean> => {
+/** Reads a date or time off the end of the text, else uses the one in `place`. Undo keeps the words as typed. */
+export const addTypedTask = async (typed: string, place: TaskPlace = {}): Promise<boolean> => {
   const { title, due } = parseDueText(typed);
-  const task = newTask(title, { due, listId });
+  const fallbackDue = place.due ?? null;
+  const task = newTask(title, { ...place, due: due ?? fallbackDue });
   const saved = await applyChange(() => task && { put: { task: [task] } });
   if (saved && task && due) {
-    const asTyped: Task = { ...task, title: typed.trim(), due: null };
     showToast(
       `${title.slice(0, 60)}: ${describeDue(due)}`,
-      () => void applyChange(() => ({ put: { task: [asTyped] } })),
+      () => void applyChange(undoTypedDue(task.id, { title, due, typed, fallbackDue })),
     );
   }
   return saved;

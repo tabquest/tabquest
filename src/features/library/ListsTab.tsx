@@ -1,9 +1,8 @@
 import { type SubmitEvent, useState } from 'react';
-import { applyChange } from '@/actions/applyChange';
 import { addTypedTask, deleteTasksWithUndo } from '@/actions/taskActions';
 import { toLocalDate } from '@/domain/dates';
 import { deleteList, restoreList } from '@/domain/groups';
-import { addTask, dueTasks } from '@/domain/tasks';
+import { dueTasks } from '@/domain/tasks';
 import type { Task } from '@/storage/records';
 import { useAppState } from '@/storage/useAppState';
 import { Button } from '@/ui/Button';
@@ -17,14 +16,19 @@ import { TaskItem } from './TaskItem';
 const newestFirst = (a: Task, b: Task) => b.createdAt - a.createdAt;
 const lastDoneFirst = (a: Task, b: Task) => (b.doneAt ?? 0) - (a.doneAt ?? 0);
 
-const NewTaskForm = ({ onAdd }: { onAdd: (text: string) => Promise<boolean> }) => {
-  const [text, setText] = useState('');
-  const add = async (event: SubmitEvent) => {
+interface NewTaskFormProps {
+  text: string;
+  setText: (text: string) => void;
+  onAdd: () => Promise<void>;
+}
+
+const NewTaskForm = ({ text, setText, onAdd }: NewTaskFormProps) => {
+  const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    if (await onAdd(text)) setText('');
+    void onAdd();
   };
   return (
-    <form className="mb-4 flex gap-2" onSubmit={(event) => void add(event)}>
+    <form className="mb-4 flex gap-2" onSubmit={submit}>
       <InlineField
         label="New task"
         placeholder="Pay rent friday 9am"
@@ -42,6 +46,8 @@ export const ListsTab = ({ openId }: { openId: string }) => {
   const state = useAppState();
   const { overdue, today } = dueTasks(state, useNow('minute'));
   const [groupId, setGroupId] = useState(state.list[openId] || openId === 'overdue' ? openId : 'inbox');
+  // Kept here, so a half-typed task survives a look at another list.
+  const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<Task | null>(null);
 
   const tasks = Object.values(state.task);
@@ -52,10 +58,13 @@ export const ListsTab = ({ openId }: { openId: string }) => {
   const shown = builtIn[groupId] ?? inList(groupId);
   const canAdd = groupId !== 'overdue' && groupId !== 'done';
 
-  const add = (text: string) =>
-    groupId === 'today'
-      ? applyChange(addTask(text, { due: toLocalDate(new Date()) }))
-      : addTypedTask(text, state.list[groupId] ? groupId : null);
+  const add = async () => {
+    const place =
+      groupId === 'today'
+        ? { due: toLocalDate(new Date()) }
+        : { listId: state.list[groupId] ? groupId : null };
+    if (await addTypedTask(draft, place)) setDraft('');
+  };
 
   return (
     <div className="grid gap-6 md:grid-cols-[210px_minmax(0,1fr)]">
@@ -75,8 +84,7 @@ export const ListsTab = ({ openId }: { openId: string }) => {
         restoreGroup={restoreList}
       />
       <div>
-        {/* Kept in one place on the page, so the text survives switching lists. */}
-        {canAdd && <NewTaskForm onAdd={add} />}
+        {canAdd && <NewTaskForm text={draft} setText={setDraft} onAdd={add} />}
         {groupId === 'done' && done.length > 0 && (
           <Button className="mb-4" onClick={() => void deleteTasksWithUndo(done)}>
             Delete all done tasks
