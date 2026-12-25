@@ -117,11 +117,17 @@ const findUnreadable = async ({
   return bad;
 };
 
+/** Runs in the page. Waits until nothing is moving, so text is measured where it comes to rest. */
+const settle = async (): Promise<void> => {
+  await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
+};
+
 /**
  * Measures text contrast on the page as drawn: hides the text, photographs what is behind it, and compares
  * every pixel under every line of text. Reports the lines below WCAG AA (4.5:1, or 3:1 for large text).
  */
 export const measureContrast = async (page: Page): Promise<ContrastReport> => {
+  await page.evaluate(settle);
   const lines = await page.evaluate(collectLines);
   const hideText = await page.addStyleTag({
     content:
