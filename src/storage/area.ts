@@ -1,63 +1,51 @@
-import { ext } from '../platform/browser';
+import { ext } from '@/platform/browser';
 
-export type Items = Record<string, unknown>;
+export type StoredItems = Record<string, unknown>;
 
-/** The only place that knows where records physically live. */
-export interface Area {
-  getAll(): Promise<Items>;
-  set(items: Items): Promise<void>;
+/** The smallest storage we need. The app, the tests and `pnpm dev` each have one. */
+export interface StorageArea {
+  getAll(): Promise<StoredItems>;
+  set(items: StoredItems): Promise<void>;
   remove(keys: string[]): Promise<void>;
-  /** Fires for writes from any tab. A removed key arrives as undefined. */
-  onChange(listener: (changes: Items) => void): void;
+  /** Fires for writes from any tab. A removed key arrives as `undefined`. */
+  onChange(listener: (changes: StoredItems) => void): void;
 }
 
-const chromeArea = (api: typeof chrome): Area => ({
-  getAll: () => api.storage.local.get(null),
-  set: (items) => api.storage.local.set(items),
-  remove: (keys) => api.storage.local.remove(keys),
+type ExtensionStorage = typeof chrome.storage;
+
+/** Shared by every tab and the background worker. */
+const extensionArea = (storage: ExtensionStorage): StorageArea => ({
+  getAll: () => storage.local.get(null),
+  set: (items) => storage.local.set(items),
+  remove: (keys) => storage.local.remove(keys),
   onChange: (listener) =>
-    api.storage.onChanged.addListener((changes, name) => {
-      if (name !== 'local') return;
-      listener(Object.fromEntries(Object.entries(changes).map(([k, c]) => [k, c.newValue])));
+    storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local') return;
+      listener(Object.fromEntries(Object.entries(changes).map(([key, { newValue }]) => [key, newValue])));
     }),
 });
 
-/** `pnpm dev` runs as a normal page. Prefixed so it can never collide with v1 keys. */
-const DEV = 'tq2dev:';
-const devArea = (): Area => ({
+/** For `pnpm dev`, where there is no extension. Keys are prefixed so v1 data is never touched. */
+const DEV_PREFIX = 'tq2dev:';
+const parse = (json: string | null): unknown => (json === null ? undefined : JSON.parse(json));
+const devArea: StorageArea = {
   getAll: async () =>
     Object.fromEntries(
-      Object.keys(localStorage)
-        .filter((k) => k.startsWith(DEV))
-        .map((k) => [k.slice(DEV.length), JSON.parse(localStorage.getItem(k)!)]),
+      Object.entries(localStorage)
+        .filter(([key]) => key.startsWith(DEV_PREFIX))
+        .map(([key, json]) => [key.slice(DEV_PREFIX.length), parse(json)]),
     ),
   set: async (items) => {
-    for (const [k, v] of Object.entries(items)) localStorage.setItem(DEV + k, JSON.stringify(v));
+    for (const [key, value] of Object.entries(items))
+      localStorage.setItem(DEV_PREFIX + key, JSON.stringify(value));
   },
-  remove: async (keys) => keys.forEach((k) => localStorage.removeItem(DEV + k)),
+  remove: async (keys) => {
+    for (const key of keys) localStorage.removeItem(DEV_PREFIX + key);
+  },
   onChange: (listener) =>
-    addEventListener('storage', (e) => {
-      if (e.key?.startsWith(DEV))
-        listener({ [e.key.slice(DEV.length)]: e.newValue ? JSON.parse(e.newValue) : undefined });
+    addEventListener('storage', ({ key, newValue }) => {
+      if (key?.startsWith(DEV_PREFIX)) listener({ [key.slice(DEV_PREFIX.length)]: parse(newValue) });
     }),
-});
-
-export const memoryArea = (items: Items = {}): Area & { items: Items } => {
-  const listeners: ((c: Items) => void)[] = [];
-  const emit = (c: Items) => listeners.forEach((l) => l(structuredClone(c)));
-  return {
-    items,
-    getAll: async () => structuredClone(items),
-    set: async (next) => {
-      Object.assign(items, structuredClone(next));
-      emit(next);
-    },
-    remove: async (keys) => {
-      keys.forEach((k) => delete items[k]);
-      emit(Object.fromEntries(keys.map((k) => [k, undefined])));
-    },
-    onChange: (l) => void listeners.push(l),
-  };
 };
 
-export const openArea = (): Area => (ext ? chromeArea(ext) : devArea());
+export const openArea = (): StorageArea => (ext ? extensionArea(ext.storage) : devArea);

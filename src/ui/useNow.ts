@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 export const useNow = (every: 'second' | 'minute'): Date => {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const step = every === 'second' ? 1000 : 60_000;
+    const interval = every === 'second' ? 1000 : 60_000;
+    const untilNext = () => interval - (Date.now() % interval);
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       setNow(new Date());
-      timer = setTimeout(tick, step - (Date.now() % step));
+      timer = setTimeout(tick, untilNext());
     };
-    timer = setTimeout(tick, step - (Date.now() % step));
+    timer = setTimeout(tick, untilNext());
     return () => clearTimeout(timer);
   }, [every]);
   return now;

@@ -1,11 +1,11 @@
-@import 'tailwindcss';
-@import '@fontsource-variable/national-park';
-@plugin '@tailwindcss/typography';
+@import "tailwindcss";
+@import "@fontsource-variable/national-park";
+@plugin "@tailwindcss/typography";
 
 @custom-variant tall (@media (min-height: 720px));
 
 @theme inline {
-  --font-sans: 'National Park Variable', system-ui, sans-serif;
+  --font-sans: "National Park Variable", system-ui, sans-serif;
   --color-hill: var(--hill);
   --color-hill-ink: var(--hill-ink);
   --color-trail: var(--trail);
@@ -47,7 +47,7 @@
   --focus: var(--accent);
   --warn: #ffa48f;
 }
-:root[data-scene='dusk'] {
+:root[data-scene="dusk"] {
   --sky: linear-gradient(#2a1748, #54275f 45%, #96415f 72%, #a04a62);
   --sun: #a13f48;
   --far: #73325a;
@@ -67,7 +67,7 @@
   --on-accent: #35200a;
   --warn: #ffd2c2;
 }
-:root[data-scene='day'] {
+:root[data-scene="day"] {
   color-scheme: light;
   --sky: linear-gradient(#a9c4f7, #cbdafb 45%, #eae9fd 80%);
   --sun: #fffbe6;
@@ -99,36 +99,36 @@
   --trail: var(--accent);
   --flag: var(--accent);
 }
-:root[data-accent='cyan'] {
+:root[data-accent="cyan"] {
   --accent: #3fd9f2;
   --on-accent: #04252c;
 }
-:root[data-accent='pink'] {
+:root[data-accent="pink"] {
   --accent: #ef8bff;
   --on-accent: #33063c;
 }
-:root[data-accent='rose'] {
+:root[data-accent="rose"] {
   --accent: #ff8ba0;
   --on-accent: #40060f;
 }
-:root[data-accent='orange'] {
+:root[data-accent="orange"] {
   --accent: #ffa057;
   --on-accent: #3a1600;
 }
-:root[data-scene='day'][data-accent] {
+:root[data-scene="day"][data-accent] {
   --on-accent: #ffffff;
   --trail: #ffffff;
 }
-:root[data-scene='day'][data-accent='cyan'] {
+:root[data-scene="day"][data-accent="cyan"] {
   --accent: #0b6478;
 }
-:root[data-scene='day'][data-accent='pink'] {
+:root[data-scene="day"][data-accent="pink"] {
   --accent: #9a1fb0;
 }
-:root[data-scene='day'][data-accent='rose'] {
+:root[data-scene="day"][data-accent="rose"] {
   --accent: #b3173a;
 }
-:root[data-scene='day'][data-accent='orange'] {
+:root[data-scene="day"][data-accent="orange"] {
   --accent: #9c3f06;
 }
 
@@ -141,7 +141,7 @@ body {
   button,
   select,
   summary,
-  label:has(input[type='checkbox'], input[type='radio']) {
+  label:has(input[type="checkbox"], input[type="radio"]) {
     cursor: pointer;
   }
   :disabled {
@@ -171,7 +171,7 @@ body {
 
 @media (pointer: coarse) {
   button,
-  label:has(input[type='checkbox']) {
+  label:has(input[type="checkbox"]) {
     min-height: 2.75rem;
   }
 }
@@ -188,7 +188,7 @@ body {
   border-radius: 5px;
   cursor: pointer;
   &::before {
-    content: '';
+    content: "";
     width: 0.32rem;
     height: 0.62rem;
     border: solid var(--on-accent);
@@ -210,7 +210,9 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   * {
+    /* biome-ignore-start lint/complexity/noImportantStyles: it has to win over every other rule. */
     transition: none !important;
     animation: none !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: end of the block above. */
   }
 }
