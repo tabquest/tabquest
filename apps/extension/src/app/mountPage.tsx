@@ -1,7 +1,7 @@
 import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@/index.css';
-import { applyScene } from '@/features/appearance/scene';
+import { applyLook } from '@/features/appearance/look';
 import { db } from '@/storage/store';
 import { loadSavedData } from './bootstrap';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -14,8 +14,7 @@ export const mountPage = async (render: (migrationProblem: Error | null) => Reac
   const root = createRoot(container);
   try {
     const problem = await loadSavedData();
-    const { scene, accent } = db.getState().settings;
-    applyScene(scene, accent);
+    applyLook(db.getState().settings);
     root.render(
       <StrictMode>
         <ErrorBoundary>{render(problem)}</ErrorBoundary>

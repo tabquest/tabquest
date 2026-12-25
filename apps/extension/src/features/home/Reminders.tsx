@@ -23,7 +23,7 @@ export const Reminders = () => {
   const tasks = dueReminders(useAppState(), now);
   if (!tasks.length) return null;
   return (
-    <section role="alert" className="grid gap-2 animate-deal rounded-xl bg-popover py-3 pr-4 pl-7">
+    <section role="alert" className="grid gap-2 animate-deal glass rounded-xl py-3 pr-4 pl-7">
       {tasks.map((task) => (
         <div key={task.id} className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <BellRing size={20} className="shrink-0 text-destructive" />

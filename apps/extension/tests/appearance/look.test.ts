@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { expect, it } from 'vitest';
-import { sceneAt } from '@/features/appearance/scene';
+import { sceneAt } from '@/features/appearance/look';
 
 /** Runs public/boot.js as a page would, at the given hour. */
 const bootSceneAt = (hour: number): string | undefined => {
@@ -14,7 +14,7 @@ const bootSceneAt = (hour: number): string | undefined => {
   class FixedDate {
     getHours = () => hour;
   }
-  run({ getItem: () => null }, FixedDate, { documentElement: { dataset } });
+  run({ getItem: () => null }, FixedDate, { documentElement: { dataset, style: {} } });
   return dataset.scene;
 };
 

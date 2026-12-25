@@ -1,7 +1,8 @@
 import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ComponentProps, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { cn } from '../lib/cn';
+import { DialogsOnShow } from '../lib/dialogsOnShow';
 import { IconButton } from './button';
 
 const Overlay = () => (
@@ -10,6 +11,9 @@ const Overlay = () => (
     className="fixed inset-0 z-50 bg-[#05070d]/55 duration-200 data-[state=closed]:animate-out data-[state=closed]:fill-mode-forwards data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
   />
 );
+
+/** Radix draws no overlay for a dialog that is not modal. */
+const Dimmed = () => <div aria-hidden className="fixed inset-0 z-50 bg-[#05070d]/55" />;
 
 /** As long as the closing movement. */
 const CLOSE_MS = 180;
@@ -21,7 +25,11 @@ const LOOKS = {
   /** From the right edge, for a place you stay in for a while. */
   sheet:
     'inset-y-3 right-3 w-[min(57.5rem,calc(100vw-1.5rem))] rounded-xl data-[state=open]:slide-in-from-right-24 data-[state=closed]:slide-out-to-right-24',
+  /** Beside the page, which stays bright and usable, so changes are seen as they are made. */
+  panel:
+    'glass inset-y-3 right-3 w-[min(25rem,calc(100vw-1.5rem))] rounded-xl data-[state=open]:slide-in-from-right-24 data-[state=closed]:slide-out-to-right-24',
 };
+const SURFACE = 'bg-popover shadow-lift';
 
 export interface DialogProps extends Omit<ComponentProps<typeof DialogPrimitive.Content>, 'title'> {
   title: string;
@@ -49,6 +57,8 @@ export const Dialog = ({
   children,
   ...props
 }: DialogProps) => {
+  const isOnShow = useContext(DialogsOnShow);
+  const isModal = look !== 'panel' && !isOnShow;
   const [isOpen, setIsOpen] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -59,22 +69,27 @@ export const Dialog = ({
     timer.current = setTimeout(onClose, CLOSE_MS);
   };
   return (
-    <DialogPrimitive.Root open={isOpen} onOpenChange={(next) => !next && close()}>
+    <DialogPrimitive.Root modal={isModal} open={isOpen} onOpenChange={(next) => !next && close()}>
       <DialogPrimitive.Portal>
-        <Overlay />
+        {isOnShow && look !== 'panel' ? <Dimmed /> : <Overlay />}
         <DialogPrimitive.Content
           data-slot={look}
           aria-describedby={undefined}
-          onPointerDownOutside={(event) => !closesOutside && event.preventDefault()}
+          inert={isOnShow}
+          onOpenAutoFocus={(event) => isOnShow && event.preventDefault()}
+          onEscapeKeyDown={(event) => isOnShow && event.preventDefault()}
+          // Beside the page, reaching for the page is not a wish to close.
+          onInteractOutside={(event) => (!isModal || !closesOutside) && event.preventDefault()}
           {...props}
           className={cn(
-            'fixed z-50 flex flex-col overflow-hidden bg-popover text-foreground shadow-lift duration-300 ease-out data-[state=closed]:animate-out data-[state=closed]:duration-180 data-[state=closed]:fill-mode-forwards data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
+            'fixed z-50 flex flex-col overflow-hidden text-foreground duration-300 ease-out data-[state=closed]:animate-out data-[state=closed]:duration-180 data-[state=closed]:fill-mode-forwards data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
+            look !== 'panel' && SURFACE,
             LOOKS[look],
             className,
           )}
         >
           <header className={cn('flex items-center gap-2 py-4 pr-4 pl-7', hideHeader && 'sr-only')}>
-            <DialogPrimitive.Title className="flex-1 truncate text-xl font-medium tracking-tight">
+            <DialogPrimitive.Title className="flex-1 truncate text-xl font-semibold tracking-tight">
               {title}
             </DialogPrimitive.Title>
             {actions}

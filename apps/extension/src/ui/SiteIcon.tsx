@@ -15,7 +15,7 @@ export interface SiteIconProps {
 
 const rem = (pixels: number) => `${pixels / 16}rem`;
 
-/** A white disc with the site's mark. Bundled for popular sites, else the first letter of the name. */
+/** A white tile with the site's mark. Bundled for popular sites, else the first letter of the name. */
 export const SiteIcon = ({ url, name, size = 32, askGoogle = false, className }: SiteIconProps) => {
   const host = hostOf(url);
   const brand = brandIcon(host);
@@ -23,7 +23,7 @@ export const SiteIcon = ({ url, name, size = 32, askGoogle = false, className }:
     <span
       aria-hidden
       className={cn(
-        'relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-white font-semibold text-[#10151d] ring-1 ring-[#10151d]/8',
+        'relative grid shrink-0 place-items-center overflow-hidden rounded-md bg-white font-semibold text-[#10151d] ring-1 ring-[#10151d]/8',
         className,
       )}
       style={{ width: rem(size), height: rem(size), fontSize: rem(size * 0.44), color: brand?.[0] }}

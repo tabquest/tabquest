@@ -1,34 +1,12 @@
 import { Button } from '@tabquest/ui/button';
-import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import type { TourPlace, TourStop } from '@/domain/tour';
 
-/** `target` matches a `data-tour` attribute on the page. */
-const STOPS = [
-  {
-    target: 'focus',
-    title: 'This is your next step',
-    text: 'The card always shows one thing to do. Tick it and the next step comes up from underneath.',
-  },
-  {
-    target: 'save',
-    title: 'Too many tabs? Save them',
-    text: 'They go into your quest and close. Resume, on the card, opens them again.',
-  },
-  {
-    target: 'day',
-    title: 'Small things live here',
-    text: 'Type “Pay rent friday 9am” and TabQuest reminds you. Pick a day to plan it. Q jumps here.',
-  },
-  {
-    target: 'library',
-    title: 'Everything else is in Library',
-    text: 'Bookmarks, notes, lists and every quest. Press / to search all of it from anywhere.',
-  },
-];
-
-const MARGIN = 10;
-const CARD_WIDTH = 340;
-/** Enough for the tallest text above. */
-const CARD_HEIGHT = 210;
+const MARGIN = 8;
+const GAP = 16;
+const CARD_WIDTH = 350;
+/** Enough for the longest text of the tour. */
+const CARD_HEIGHT = 230;
 
 interface Spot {
   left: number;
@@ -39,54 +17,122 @@ interface Spot {
 
 const findSpot = (target: string): Spot | null => {
   const element = document.querySelector(`[data-tour="${target}"]`);
-  if (!element) return null;
+  if (!element?.checkVisibility()) return null;
   const { left, top, width, height } = element.getBoundingClientRect();
   return { left: left - MARGIN, top: top - MARGIN, width: width + MARGIN * 2, height: height + MARGIN * 2 };
 };
 
-/** Beside a tall spot, else below it, else above it. Always inside the window. */
-const placeCard = ({ left, top, width, height }: Spot) => {
-  const gap = 16;
-  const clamp = (value: number, size: number, room: number) =>
-    Math.max(gap, Math.min(value, room - size - gap));
+const isSameSpot = (a: Spot | null, b: Spot | null) => JSON.stringify(a) === JSON.stringify(b);
+
+/** A stop that points at something hidden is left out. What a stop opens itself is not there yet, so it stays. */
+const canBeShown = ({ target, opens }: TourStop) =>
+  !target || opens !== undefined || findSpot(target) !== null;
+
+const clamp = (value: number, size: number, room: number) =>
+  Math.max(GAP, Math.min(value, room - size - GAP));
+
+/** Beside a tall spot, else below it, else above it. */
+const placeCard = (spot: Spot | null) => {
+  if (!spot) return { left: (innerWidth - CARD_WIDTH) / 2, top: (innerHeight - CARD_HEIGHT) / 2 };
+  const { left, top, width, height } = spot;
   const isTall = height > CARD_HEIGHT;
-  const right = left + width + gap;
-  if (isTall && right + CARD_WIDTH < innerWidth)
-    return { left: right, top: clamp(top, CARD_HEIGHT, innerHeight) };
-  if (isTall && left - gap - CARD_WIDTH > 0)
-    return { left: left - gap - CARD_WIDTH, top: clamp(top, CARD_HEIGHT, innerHeight) };
-  const below = top + height + gap;
-  const above = top - gap - CARD_HEIGHT;
+  const right = left + width + GAP;
+  const beside = clamp(top, CARD_HEIGHT, innerHeight);
+  if (isTall && right + CARD_WIDTH + GAP < innerWidth) return { left: right, top: beside };
+  if (isTall && left - GAP - CARD_WIDTH > 0) return { left: left - GAP - CARD_WIDTH, top: beside };
+  // No room beside it: the lower right corner of a window is usually empty.
+  if (isTall && height > innerHeight / 2)
+    return { left: left + width - CARD_WIDTH - GAP, top: beside + height - CARD_HEIGHT - GAP * 2 };
+  const below = top + height + GAP;
+  const fitsBelow = below + CARD_HEIGHT < innerHeight;
   return {
     left: clamp(left, CARD_WIDTH, innerWidth),
-    top: clamp(below + CARD_HEIGHT < innerHeight ? below : above, CARD_HEIGHT, innerHeight),
+    top: clamp(fitsBelow ? below : top - GAP - CARD_HEIGHT, CARD_HEIGHT, innerHeight),
   };
 };
 
-/** Lights up one part of the page at a time. Arrows and Escape work too. */
-export const GuidedTour = ({ onClose }: { onClose: () => void }) => {
-  const [index, setIndex] = useState(0);
+/** Follows the target while it slides in, scrolls or changes size. */
+const useSpot = (target: string | undefined): Spot | null => {
   const [spot, setSpot] = useState<Spot | null>(null);
-  const nextRef = useRef<HTMLButtonElement>(null);
-  const stop = STOPS[index];
-  const isLast = index === STOPS.length - 1;
-
-  useLayoutEffect(() => {
-    if (!stop) return;
-    const measure = () => setSpot(findSpot(stop.target));
-    document.querySelector(`[data-tour="${stop.target}"]`)?.scrollIntoView({ block: 'nearest' });
-    measure();
-    addEventListener('resize', measure);
-    addEventListener('scroll', measure);
-    return () => {
-      removeEventListener('resize', measure);
-      removeEventListener('scroll', measure);
+  useEffect(() => {
+    if (!target) return setSpot(null);
+    let frame = 0;
+    let hasScrolled = false;
+    const follow = () => {
+      const next = findSpot(target);
+      if (next && !hasScrolled) {
+        document.querySelector(`[data-tour="${target}"]`)?.scrollIntoView({ block: 'nearest' });
+        hasScrolled = true;
+      }
+      if (next) setSpot((last) => (isSameSpot(last, next) ? last : next));
+      frame = requestAnimationFrame(follow);
     };
-  }, [stop]);
+    follow();
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return spot;
+};
+
+interface TourProgressProps {
+  stops: readonly TourStop[];
+  index: number;
+  onJump: (index: number) => void;
+}
+
+/** One bar per chapter. Clicking a bar skips to it, so nobody has to sit through the rest. */
+const TourProgress = ({ stops, index, onJump }: TourProgressProps) => {
+  const chapters = [...new Set(stops.map((stop) => stop.chapter))];
+  return (
+    <div className="-mt-2 mb-2 flex gap-1.5">
+      {chapters.map((chapter) => {
+        const first = stops.findIndex((stop) => stop.chapter === chapter);
+        const count = stops.filter((stop) => stop.chapter === chapter).length;
+        const share = Math.min(1, Math.max(0, (index + 1 - first) / count));
+        return (
+          <button
+            key={chapter}
+            type="button"
+            aria-label={`Go to ${chapter}`}
+            title={chapter}
+            className="group flex-1 rounded-sm py-2.5"
+            onClick={() => onJump(first)}
+          >
+            <span className="block h-1 overflow-hidden rounded-full bg-input/40 group-hover:bg-input">
+              <span
+                className="block h-full rounded-full bg-brand transition-[width] duration-300"
+                style={{ width: `${share * 100}%` }}
+              />
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+export interface GuidedTourProps {
+  stops: readonly TourStop[];
+  /** Opens what a stop needs on screen, or closes everything for `undefined`. */
+  onShow: (place: TourPlace | undefined) => void;
+  onClose: () => void;
+}
+
+/** Lights up one part of TabQuest at a time. Arrow keys and Escape work too. */
+export const GuidedTour = ({ stops, onShow, onClose }: GuidedTourProps) => {
+  const [shown] = useState(() => stops.filter(canBeShown));
+  const [index, setIndex] = useState(0);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const stop = shown[index];
+  const spot = useSpot(stop?.target);
+  const isLast = index === shown.length - 1;
+  const place = stop?.opens;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new stop opens something.
+  useEffect(() => onShow(place), [place]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each stop puts the keyboard back on Next.
   useEffect(() => nextRef.current?.focus(), [index]);
 
-  if (!stop || !spot) return null;
+  if (!stop) return null;
   const forward = () => (isLast ? onClose() : setIndex(index + 1));
   const back = () => setIndex(Math.max(0, index - 1));
   const onKeyDown = (event: KeyboardEvent) => {
@@ -95,30 +141,40 @@ export const GuidedTour = ({ onClose }: { onClose: () => void }) => {
     if (event.key === 'ArrowLeft') back();
   };
   return (
-    <div className="fixed inset-0 z-50">
-      <div
-        className="absolute rounded-2xl shadow-[0_0_0_200vmax_rgb(5_7_13/0.62)] transition-all duration-500 ease-out"
-        style={spot}
-      />
+    <div className="fixed inset-0 z-60">
+      {spot ? (
+        <div
+          className="absolute rounded-xl shadow-[0_0_0_200vmax_rgb(5_7_13/0.6)] ring-2 ring-white/70 transition-all duration-300 ease-out"
+          style={spot}
+        />
+      ) : (
+        <div className="absolute inset-0 bg-[#05070d]/60" />
+      )}
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="tour-title"
         onKeyDown={onKeyDown}
-        className="absolute flex flex-col rounded-xl bg-popover p-6 text-foreground shadow-lift transition-all duration-500 ease-out"
+        className="absolute flex flex-col rounded-xl bg-popover p-5 text-foreground shadow-lift transition-all duration-300 ease-out"
         style={{ ...placeCard(spot), width: CARD_WIDTH, minHeight: CARD_HEIGHT }}
       >
-        <h2 id="tour-title" className="text-xl font-medium tracking-tight">
+        <TourProgress stops={shown} index={index} onJump={setIndex} />
+        <p className="text-sm text-muted-foreground">
+          {stop.chapter}, {index + 1} of {shown.length}
+        </p>
+        <h2 id="tour-title" className="mt-1 text-lg font-semibold tracking-tight">
           {stop.title}
         </h2>
-        <p className="mt-2 mb-5 text-muted-foreground">{stop.text}</p>
-        <div className="mt-auto -mb-1 flex items-center gap-1">
-          <span className="flex-1 text-[0.9375rem] text-muted-foreground tabular-nums">
-            {index + 1} of {STOPS.length}
-          </span>
-          <Button variant="ghost" size="sm" onClick={index ? back : onClose}>
-            {index ? 'Back' : 'Skip'}
+        <p className="mt-1.5 mb-5 text-muted-foreground">{stop.text}</p>
+        <div className="mt-auto flex items-center gap-1">
+          <Button variant="ghost" size="sm" className="mr-auto -ml-3" onClick={onClose}>
+            End tour
           </Button>
+          {index > 0 && (
+            <Button variant="ghost" size="sm" onClick={back}>
+              Back
+            </Button>
+          )}
           <Button ref={nextRef} variant="default" size="sm" onClick={forward}>
             {isLast ? 'Done' : 'Next'}
           </Button>

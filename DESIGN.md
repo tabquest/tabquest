@@ -1,54 +1,54 @@
 # TabQuest design
 
-A new tab opens dozens of times a day. It has one job: show the next step and take you back to it.
+A new tab opens dozens of times a day. It shows the next step and takes you back to it.
 
-So the page is **one bright card on a quiet sky**. The card is the only solid thing on it. Everything else sits open on the sky, lined up in two columns, and gets no box.
+The page is **a few sheets of glass over a mountain**. The mountain is the one from the logo, and a quest is a climb up it.
 
 | Decision | Reason |
 | --- | --- |
-| One white card, the same in day, dusk and night | The eye goes there first, at any hour. Nothing else may compete with it. |
-| The next step is the largest text, the quest's name is small above it | You need to know what to do, not what it is called. |
-| One black button: Resume | It is what people come for. Every other button on the card is quieter. |
-| A tray under the card holds the steps | You see what comes next without a list on the page. Opening it covers the page instead of pushing it down. |
-| Day and year in progress are rulers | TabQuest is known for them. Lines read as time passing, and they are not one more bar. |
-| The week sits above today's tasks | Picking a day is how people plan. A dot means something is due. |
-| Search top centre, sites bottom centre, settings bottom right | People already know these places from 1.x. |
+| The next step is the largest text, on the largest card | You need to know what to do, not what the quest is called. |
+| Steps are points on a path, the flag finishes the quest | You see how far you are without reading. Ticking a step never finishes the quest by itself. |
+| One filled button: Resume | It is what people come for. |
+| Glass only on the search box, Save tabs, the two cards and the dock | When everything is a box, nothing stands out. A new part goes inside one of these. |
+| Other quests are the foot of the quest card, not cards of their own | Same reason. |
+| Day and year in progress are thin rulers | TabQuest is known for them, but they are not what the page is about. |
 | The sky follows the clock | It is the only decoration, and it means something. |
-| People from 1.x keep their theme's colour | Losing it was the first thing they would notice. |
-| One colour, on what is happening now: this hour, today, a tick, New | Colour used everywhere says nothing. |
-| The page never makes up a step | An empty quest asks "What is the next step?" instead of showing words nobody wrote. |
-| Only the flag finishes a quest | Ticking a step means that step is done, not everything. |
-| Undo instead of "Are you sure?" | Asking every time slows down the many right clicks to catch the one wrong one. |
+| One accent colour, on what is happening now | Colour used everywhere says nothing. |
+| An empty quest asks "What is the next step?" | The page never makes up a step. |
+| Undo instead of "Are you sure?" | Asking slows down the many right clicks to catch the one wrong one. |
 | Words on buttons | An icon alone is only for actions everyone knows, and then it shows its name on hover. |
+
+## Everything can be changed
+
+All of it is in Customise, beside the page, so each choice is seen at once: theme, light, accent, background, fonts, text size, glass, corners, layout, and which cards show. The choices are `settings.look` in `storage/records.ts`.
+
+A new choice needs a field there, a check in `validation.ts`, and a control in `features/settings`. Give it a default that changes nothing for people who never open the panel.
 
 ## The system
 
-It lives in `packages/ui`, so the extension and the website look the same. Run `pnpm dev:ui` to see every part in every scene.
+It lives in `packages/ui`. Run `pnpm dev:ui` to see every part in every scene.
 
-- **Components** follow [shadcn/ui](https://ui.shadcn.com): the same names, variables and Radix parts, so its components can be copied in. Need something new? Look there first and put it in `packages/ui/src/components`.
-- **Colours** exist only in `packages/ui/src/tokens.css`. Use names such as `bg-popover` and `text-muted-foreground`, never a colour code.
-- **`on-paper`** switches everything inside it to dark ink on white. Only the focus card and its tray use it.
-- **Type** is Mona Sans. Headings are medium weight and tight. Hierarchy comes from size, not from bold.
-- **Shape**: buttons are pills, fields 12px, windows 24px, the focus card 32px.
-- **Shadow**: one, for the card and for windows.
+- **Colours** exist only in `packages/ui/src/tokens.css`. A theme is three numbers: a hue for the mountains, a hue for the horizon, and how much colour. Lightness is fixed for day, dusk and night, so text stays readable for any hue. A new theme is one line in `features/appearance/look.ts`.
+- **Glass** is the `glass` class. "Solid" in Customise and the system's "reduce transparency" turn it off.
+- **Type** is Figtree until someone picks another. Only the chosen font is loaded.
+- **Shape** comes from `rounded-control`, `rounded-lg` and so on, never a fixed number, because people can change the corners.
+- **Components** follow [shadcn/ui](https://ui.shadcn.com), so its components can be copied in.
 
 ## Movement
 
-Movement answers something the person did, and it is over in half a second.
-
-- A press shrinks the button a little (`press`).
-- A tick draws itself. The next step rises from the tray (`animate-deal`).
-- Windows rise, the library slides in from its side, and both leave faster than they came.
-- The chosen day slides to its new place.
-- With "reduce motion" on, nothing moves.
+It answers something the person did, and is over in half a second. With "reduce motion" on, nothing moves.
 
 ## Limits
 
-- Text is 14px or larger and at least 4.5:1 against what is behind it (3:1 when large), in every scene. The browser tests measure it.
-- The page fits 1280x640 without scrolling.
+- Text is 14px or larger and at least 4.5:1 against what is behind it (3:1 when large). `e2e/themes.spec.ts` measures this in every theme and light.
+- The page fits 1280x640 without scrolling. Only the big clock layout may scroll there.
 - Everything works from the keyboard and shows where the focus is.
-- No glow, no glass, no gradient text, no illustration.
+- No gradient text, no glow, no movement that repeats by itself.
 
-## Something new to show people?
+## Words
 
-Add a name to `FEATURES` in `apps/extension/src/domain/newFeatures.ts` and put `<NewMark feature="…" />` beside it. It says "New" for seven days, or until it is used. New installs never see it.
+Say what the thing does, the way you would to a friend. No slogans.
+
+## A new feature?
+
+Add one stop to `TOUR` in `apps/extension/src/domain/tour.ts`, with `isNew: true`, and put its `data-tour` name on the thing it points at. The tour, "What's new" and Help pick it up. For a small "New" light beside it as well, add `<NewMark feature="…" />`. The light lasts seven days, or until the feature is used. New installs never see it.

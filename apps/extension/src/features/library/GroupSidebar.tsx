@@ -11,7 +11,7 @@ import type { Collection, List } from '@/storage/records';
 import { showToast } from '@/ui/toastStore';
 
 const ROW =
-  'flex min-h-10 w-full items-center justify-between gap-2 rounded-full px-4 text-left text-[0.9375rem] font-medium transition-colors';
+  'flex min-h-10 w-full items-center justify-between gap-2 rounded-control px-4 text-left text-[0.9375rem] font-medium transition-colors';
 const rowLook = (isSelected: boolean) => (isSelected ? 'bg-muted' : 'hover:bg-muted');
 
 type Group = Collection | List;
@@ -60,7 +60,7 @@ const GroupRow = ({ kind, group, count, isSelected, onSelect, onDelete }: GroupR
       />
     );
   return (
-    <div className={cn('group flex items-center rounded-full', rowLook(isSelected))}>
+    <div className={cn('group flex items-center rounded-control', rowLook(isSelected))}>
       <button
         type="button"
         className={cn(ROW, 'min-w-0 flex-1')}

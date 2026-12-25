@@ -13,7 +13,7 @@ export const TabsTrigger = ({ className, ...props }: ComponentProps<typeof TabsP
     data-slot="tabs-trigger"
     {...props}
     className={cn(
-      'press flex h-10 items-center gap-2.5 rounded-full px-4 text-[0.9375rem] font-medium text-muted-foreground hover:text-foreground data-[state=active]:bg-muted data-[state=active]:text-foreground',
+      'press flex h-10 items-center gap-2.5 rounded-control px-4 text-[0.9375rem] font-medium text-muted-foreground hover:text-foreground data-[state=active]:bg-muted data-[state=active]:text-foreground',
       className,
     )}
   />

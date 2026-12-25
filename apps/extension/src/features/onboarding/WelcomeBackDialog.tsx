@@ -22,9 +22,7 @@ const listMoved = ({ moved }: MigrationReport): [what: string, where: string][] 
 
 const describeRest = ({ rescued, failed, skipped }: MigrationReport, keptColour: boolean): string =>
   [
-    keptColour
-      ? 'Your colour stays. The old themes are now four lights, in Settings.'
-      : 'The old themes are now four lights, in Settings.',
+    keptColour ? 'Your theme colour is kept. Change it in Customise.' : 'Change the colours in Customise.',
     rescued && `${count(rescued, 'task')} the old version had hidden ${rescued === 1 ? 'is' : 'are'} back.`,
     failed.length && `Damaged: ${failed.join(', ')}. The original is untouched and you can download it.`,
     skipped && `${count(skipped, 'empty entry', 'empty entries')} skipped.`,
@@ -58,8 +56,8 @@ export const WelcomeBackDialog = ({ report, onStartTour }: WelcomeBackDialogProp
       className="w-[min(35rem,calc(100vw-2rem))]"
     >
       <div className="p-9">
-        <h2 className="text-[1.9rem] leading-[1.12] font-medium tracking-[-0.03em] text-balance">
-          {hasFailed ? 'Some old data could not be read.' : 'New page. Your data is all here.'}
+        <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.02em] text-balance">
+          {hasFailed ? 'Some old data could not be read.' : 'TabQuest 2 is here, with all your data'}
         </h2>
         <dl className="mt-6 grid gap-2.5">
           {listMoved(report).map(([what, where]) => (

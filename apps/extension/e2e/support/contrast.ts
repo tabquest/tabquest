@@ -102,10 +102,19 @@ const findUnreadable = async ({
   const luminance = ([red = 0, green = 0, blue = 0]: ArrayLike<number> & Iterable<number>) =>
     0.2126 * toLinear(red) + 0.7152 * toLinear(green) + 0.0722 * toLinear(blue);
 
+  /** Lets the browser read the colour, whatever way the stylesheet wrote it. */
+  const inkContext = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+  if (!inkContext) throw new Error('No canvas.');
+  const readInk = (color: string) => {
+    inkContext.fillStyle = color;
+    inkContext.fillRect(0, 0, 1, 1);
+    return luminance(inkContext.getImageData(0, 0, 1, 1).data);
+  };
+
   const bad: string[] = [];
   for (const { text, box, color, needed } of lines) {
     const [left, top, right, bottom] = box;
-    const ink = luminance((color.match(/[\d.]+/g) ?? []).map(Number));
+    const ink = readInk(color);
     const { data } = context.getImageData(left, top, right - left, bottom - top);
     let worst = 21;
     for (let i = 0; i < data.length; i += 4) {

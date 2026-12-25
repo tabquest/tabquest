@@ -50,9 +50,9 @@ export const SearchBox = ({ inputRef, onOpenLibrary }: SearchBoxProps) => {
   };
 
   return (
-    <search className="relative z-40 block w-full">
+    <search data-tour="search" className="relative z-40 block w-full">
       <form
-        className="flex h-12 outline-ring has-[input:focus-visible]:outline-2 items-center gap-1 rounded-full bg-secondary pr-1.5 pl-5 transition-[background-color,box-shadow] duration-300 focus-within:bg-popover focus-within:shadow-lift hover:bg-popover tall:h-13"
+        className="flex h-12 outline-ring has-[input:focus-visible]:outline-2 items-center gap-1 glass rounded-control pr-1.5 pl-4"
         onSubmit={submit}
       >
         <Search aria-hidden size={19} className="shrink-0 text-muted-foreground" />
@@ -64,7 +64,7 @@ export const SearchBox = ({ inputRef, onOpenLibrary }: SearchBoxProps) => {
           aria-controls={listId}
           aria-activedescendant={isOpen && highlighted !== NONE ? `${listId}-${highlighted}` : undefined}
           autoComplete="off"
-          placeholder="Search the web and your things"
+          placeholder="Search"
           value={text}
           onChange={(event) => {
             setText(event.target.value);
@@ -79,7 +79,7 @@ export const SearchBox = ({ inputRef, onOpenLibrary }: SearchBoxProps) => {
           <a
             href="https://lens.google.com"
             aria-label="Search with Google Lens"
-            className="tip tip-end press grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="tip tip-end press grid size-9 shrink-0 place-items-center rounded-control text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <Camera size={20} />
           </a>

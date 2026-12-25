@@ -22,7 +22,7 @@ export const WeekStrip = ({ now, selected, busyDays, onSelect }: WeekStripProps)
   const today = toLocalDate(now);
   const position = DAYS.findIndex((offset) => toLocalDate(dayOf(now, offset)) === selected);
   return (
-    <fieldset className="relative grid grid-cols-7">
+    <fieldset data-tour="week" className="relative grid grid-cols-7">
       <legend className="sr-only">This week</legend>
       <span
         aria-hidden
@@ -41,12 +41,14 @@ export const WeekStrip = ({ now, selected, busyDays, onSelect }: WeekStripProps)
             aria-pressed={day === selected}
             aria-label={date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}
             onClick={() => onSelect(day)}
-            className="press relative grid justify-items-center rounded-lg py-2.5"
+            className="press relative grid justify-items-center rounded-lg py-2"
           >
             <span className="text-sm text-muted-foreground">
               {date.toLocaleDateString([], { weekday: 'narrow' })}
             </span>
-            <span className={cn('text-lg font-medium tabular-nums', day === today && 'text-brand')}>
+            <span
+              className={cn('font-medium tabular-nums', day === today && day !== selected && 'text-brand')}
+            >
               {date.getDate()}
             </span>
             <span className={cn('mt-0.5 size-1 rounded-full', busyDays.has(day) && 'bg-foreground')} />

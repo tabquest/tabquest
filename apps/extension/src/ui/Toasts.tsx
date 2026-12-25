@@ -19,13 +19,13 @@ export const Toasts = ({ className }: { className?: string }) => {
       {toast && (
         <div
           key={toast.id}
-          className="pointer-events-auto flex min-h-12 animate-deal items-center gap-4 rounded-full bg-primary px-6 py-2.5 font-medium text-primary-foreground shadow-lift"
+          className="pointer-events-auto flex min-h-12 animate-deal items-center gap-4 rounded-control bg-foreground px-6 py-2.5 font-medium text-background shadow-lift"
         >
           <span className="line-clamp-2">{toast.text}</span>
           {toast.undo && (
             <button
               type="button"
-              className="press -mr-2 rounded-full px-2 underline decoration-1 underline-offset-4"
+              className="press -mr-2 rounded-sm px-2 underline decoration-1 underline-offset-4"
               onClick={undo}
             >
               Undo

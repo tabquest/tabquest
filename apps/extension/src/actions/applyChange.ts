@@ -1,5 +1,5 @@
 import type { Change, Decide } from '@/storage/database';
-import type { RecordKind, RecordMap, Settings } from '@/storage/records';
+import type { Look, RecordKind, RecordMap, Settings } from '@/storage/records';
 import { db } from '@/storage/store';
 import { attempt, showToast } from '@/ui/toastStore';
 
@@ -9,6 +9,9 @@ export const applyChange = (decide: Decide, doneText?: string): Promise<boolean>
 
 export const updateSettings = (edit: Partial<Settings>): Promise<boolean> =>
   applyChange((state) => ({ settings: { ...state.settings, ...edit } }));
+
+export const updateLook = (edit: Partial<Look>): Promise<boolean> =>
+  applyChange(({ settings }) => ({ settings: { ...settings, look: { ...settings.look, ...edit } } }));
 
 /** Deletes at once and offers Undo, instead of asking "are you sure?" every time. */
 export const removeWithUndo = async <K extends RecordKind>(

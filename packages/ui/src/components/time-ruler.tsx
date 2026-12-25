@@ -21,13 +21,11 @@ export const TimeRuler = ({ label, percent, ticks, describeTick, className }: Ti
       aria-label={`${label}: ${percent}%`}
       className={cn('flex items-end gap-4', className)}
     >
-      <p className="shrink-0 leading-none">
-        <span className="block text-[0.9375rem] text-muted-foreground">{label}</span>
-        <span className="mt-1.5 -mb-0.5 block text-2xl font-medium tracking-tight tabular-nums">
-          {percent}%
-        </span>
+      <p className="shrink-0 text-sm leading-none">
+        <span className="text-muted-foreground">{label}</span>{' '}
+        <span className="font-semibold tabular-nums">{percent}%</span>
       </p>
-      <div className="flex h-10 min-w-0 flex-1 items-end">
+      <div className="flex h-6 min-w-0 flex-1 items-end">
         {Array.from({ length: ticks }, (_, index) => (
           <span
             // biome-ignore lint/suspicious/noArrayIndexKey: the ticks of a ruler never move.
@@ -38,10 +36,10 @@ export const TimeRuler = ({ label, percent, ticks, describeTick, className }: Ti
             <span
               style={{ animationDelay: `${index * 6}ms` }}
               className={cn(
-                'w-[2px] origin-bottom animate-in rounded-full transition-[height] duration-300 ease-spring fade-in-0 slide-in-from-bottom-2 group-hover:h-8',
-                index < now && 'h-4 bg-foreground',
-                index === now && 'h-8 w-[3px] bg-brand',
-                index > now && 'h-4 bg-foreground/30',
+                'w-[1.5px] origin-bottom animate-in rounded-full transition-[height] duration-300 ease-spring fade-in-0 slide-in-from-bottom-2 group-hover:h-6',
+                index < now && 'h-3 bg-foreground/65',
+                index === now && 'h-6 w-[2.5px] bg-brand',
+                index > now && 'h-3 bg-foreground/25',
               )}
             />
           </span>

@@ -1,22 +1,47 @@
 import { Button } from '@tabquest/ui/button';
-import { Library, Settings } from 'lucide-react';
+import { Library, Palette, Settings } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { useAppState } from '@/storage/useAppState';
 import { FavouriteSites } from './FavouriteSites';
 import { NewMark } from './NewMark';
 
+interface DockButtonProps {
+  name: string;
+  icon: ReactNode;
+  onClick: () => void;
+  children?: ReactNode;
+}
+
+/** Only its icon on a narrow window. */
+const DockButton = ({ name, icon, onClick, children }: DockButtonProps) => (
+  <Button variant="ghost" aria-label={name} className="px-3.5" onClick={onClick}>
+    {icon} <span className="max-lg:hidden">{name}</span>
+    {children}
+  </Button>
+);
+
 export interface PageFooterProps {
   onOpenLibrary: () => void;
+  onCustomise: () => void;
   onOpenSettings: () => void;
   onEditFavourites: () => void;
 }
 
-export const PageFooter = ({ onOpenLibrary, onOpenSettings, onEditFavourites }: PageFooterProps) => (
-  <footer className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-    <Button variant="ghost" data-tour="library" className="-ml-5 justify-self-start" onClick={onOpenLibrary}>
-      <Library size={19} /> Library <NewMark feature="library" />
-    </Button>
-    <FavouriteSites onEdit={onEditFavourites} />
-    <Button variant="ghost" className="-mr-5 justify-self-end" onClick={onOpenSettings}>
-      <Settings size={19} /> Settings
-    </Button>
-  </footer>
-);
+/** One dock for the sites and everything that opens over the page. */
+export const PageFooter = (props: PageFooterProps) => {
+  const { hidden } = useAppState().settings.look;
+  return (
+    <footer className="glass mx-auto flex max-w-full items-center gap-2 rounded-xl p-2">
+      <DockButton name="Library" icon={<Library size={18} />} onClick={props.onOpenLibrary}>
+        <NewMark feature="library" />
+      </DockButton>
+      {!hidden.includes('favourites') && <FavouriteSites onEdit={props.onEditFavourites} />}
+      <div className="flex">
+        <DockButton name="Customise" icon={<Palette size={18} />} onClick={props.onCustomise}>
+          <NewMark feature="theme" />
+        </DockButton>
+        <DockButton name="Settings" icon={<Settings size={18} />} onClick={props.onOpenSettings} />
+      </div>
+    </footer>
+  );
+};

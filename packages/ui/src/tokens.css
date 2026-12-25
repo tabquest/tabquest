@@ -1,12 +1,19 @@
 @import "tw-animate-css";
-@import "@fontsource-variable/mona-sans/wght.css";
+@import "./fonts.css";
 
 /*
  * Every colour, corner and movement in TabQuest. Names follow shadcn/ui, so its components work as they are.
- * Added to them: `brand` (the one colour), `paper` (the bright focus card) and `tray` (what sits under it).
+ *
+ * A theme is three numbers set on <html>, not a list of colours:
+ *   --h        hue of the sky, the mountains and the windows
+ *   --glow     hue of the light on the horizon
+ *   --c        how much colour, 0 (grey) to 1
+ * plus the person's accent: --accent-h and --accent-c. Lightness is fixed per scene below, which is what
+ * keeps text readable whatever hue someone picks.
  */
 @theme inline {
-  --font-sans: "Mona Sans Variable", system-ui, sans-serif;
+  --font-sans: var(--font-text, "Figtree Variable"), system-ui, sans-serif;
+  --font-display: var(--font-heading, var(--font-text, "Figtree Variable")), system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -14,8 +21,8 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--brand-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--foreground);
   --color-accent: var(--muted);
@@ -26,16 +33,16 @@
   --color-ring: var(--ring);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
-  --color-paper: var(--paper);
-  --color-tray: var(--tray);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 1.5rem;
-  --radius-2xl: 2rem;
+  --radius-sm: calc(8px * var(--corner, 1));
+  --radius-md: calc(12px * var(--corner, 1));
+  --radius-lg: calc(16px * var(--corner, 1));
+  --radius-xl: calc(22px * var(--corner, 1));
+  --radius-2xl: calc(28px * var(--corner, 1));
+  /* Buttons and the search box. */
+  --radius-control: var(--control-corner, 14px);
 
-  --shadow-lift: 0 1px 2px rgb(8 12 24 / 0.06), 0 24px 60px -20px rgb(8 12 24 / 0.35);
+  --shadow-lift: 0 1px 2px rgb(6 10 20 / 0.08), 0 18px 48px -16px rgb(6 10 20 / 0.42);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: linear(0, 0.36 9%, 0.84 20%, 1.03 29%, 1.07 37%, 1.02 53%, 0.998 70%, 1);
@@ -49,7 +56,7 @@
       translate: 0 10px;
     }
   }
-  /* A card coming up from the tray below it. */
+  /* The next step coming up. */
   @keyframes deal {
     from {
       opacity: 0;
@@ -59,133 +66,149 @@
   }
 }
 
+/* Night, and whatever the other two scenes do not change. */
 :root {
   color-scheme: dark;
+  --h: 245;
+  --glow: 58;
+  --c: 1;
+  --accent-h: var(--glow);
+  --accent-c: var(--c);
+
   --sky:
-    radial-gradient(90% 70% at 78% 108%, #3a63cc 0%, transparent 70%),
-    radial-gradient(70% 60% at 8% 104%, #234596 0%, transparent 70%),
-    linear-gradient(#04060c, #081027 45%, #13275f);
-  --background: #0c1326;
-  --foreground: #f5f7ff;
-  --muted: rgb(190 208 255 / 0.12);
-  --muted-foreground: #c6d2f3;
-  --popover: #10182e;
-  --primary: #f5f7ff;
-  --primary-foreground: #0b1020;
-  --secondary: rgb(190 208 255 / 0.15);
-  --destructive: #ffb3a6;
-  --border: rgb(190 208 255 / 0.2);
-  --input: rgb(190 208 255 / 0.55);
-  --ring: #f5f7ff;
-  --brand: #9bb8ff;
-  --brand-foreground: #0a1536;
-  --paper: linear-gradient(160deg, #fbfcff, #dfe6f8);
-  --paper-brand: #2f55c8;
-  --tray: #c0cdee;
+    radial-gradient(75% 46% at 62% 62%, oklch(0.62 calc(0.1 * var(--c)) var(--glow) / 0.75), transparent 72%),
+    linear-gradient(
+      oklch(0.17 calc(0.04 * var(--c)) var(--h)),
+      oklch(0.27 calc(0.06 * var(--c)) var(--h)) 34%,
+      oklch(0.44 calc(0.08 * var(--c)) var(--h)) 66%
+    );
+  --ridge-1: oklch(0.46 calc(0.065 * var(--c)) var(--h));
+  --ridge-2: oklch(0.37 calc(0.065 * var(--c)) var(--h));
+  --ridge-3: oklch(0.295 calc(0.055 * var(--c)) var(--h));
+  --ridge-4: oklch(0.225 calc(0.045 * var(--c)) var(--h));
+  --ridge-5: oklch(0.165 calc(0.035 * var(--c)) var(--h));
+  --mist: oklch(0.5 calc(0.06 * var(--c)) var(--h));
+  --stars: 1;
+
+  --background: oklch(0.19 calc(0.035 * var(--c)) var(--h));
+  --foreground: oklch(0.98 calc(0.008 * var(--c)) var(--h));
+  --muted: oklch(0.9 calc(0.03 * var(--c)) var(--h) / 0.11);
+  --muted-foreground: oklch(0.86 calc(0.03 * var(--c)) var(--h));
+  --popover: oklch(0.235 calc(0.035 * var(--c)) var(--h));
+  --secondary: oklch(0.9 calc(0.03 * var(--c)) var(--h) / 0.15);
+  --destructive: oklch(0.83 0.1 32);
+  --border: oklch(0.9 calc(0.03 * var(--c)) var(--h) / 0.18);
+  --input: oklch(0.9 calc(0.03 * var(--c)) var(--h) / 0.55);
+  --ring: var(--foreground);
+  --brand: oklch(0.84 calc(0.13 * var(--accent-c)) var(--accent-h));
+  --brand-foreground: oklch(0.22 calc(0.05 * var(--accent-c)) var(--accent-h));
+
+  --glass-fill: 58%;
+  --glass-blur: 30px;
+  --glass-edge: oklch(1 0 0 / 0.14);
+  --glass-shine: oklch(1 0 0 / 0.12);
+  --hill: oklch(0.31 calc(0.06 * var(--c)) var(--h));
+  --hill-far: oklch(0.4 calc(0.065 * var(--c)) var(--h) / 0.75);
 }
 :root[data-scene="dusk"] {
   --sky:
-    radial-gradient(80% 60% at 74% 110%, #a65a4a 0%, transparent 72%),
-    radial-gradient(70% 60% at 10% 106%, #7c3f52 0%, transparent 70%),
-    linear-gradient(#17122a, #38213f 50%, #67364a);
-  --background: #241729;
-  --foreground: #fff7f1;
-  --muted: rgb(255 220 205 / 0.12);
-  --muted-foreground: #f1dcd8;
-  --popover: #2a1a2e;
-  --primary: #fff7f1;
-  --primary-foreground: #24141f;
-  --secondary: rgb(255 220 205 / 0.16);
-  --destructive: #ffc4b4;
-  --border: rgb(255 220 205 / 0.22);
-  --input: rgb(255 220 205 / 0.6);
-  --ring: #fff7f1;
-  --brand: #ffbe92;
-  --brand-foreground: #351608;
-  --paper: linear-gradient(160deg, #fffdfb, #f8e4da);
-  --paper-brand: #a5432a;
-  --tray: #eccdc1;
+    radial-gradient(85% 52% at 60% 64%, oklch(0.8 calc(0.13 * var(--c)) var(--glow)), transparent 74%),
+    linear-gradient(
+      oklch(0.29 calc(0.06 * var(--c)) var(--h)),
+      oklch(0.42 calc(0.075 * var(--c)) var(--h)) 36%,
+      oklch(0.66 calc(0.09 * var(--c)) var(--glow)) 72%
+    );
+  --ridge-1: oklch(0.55 calc(0.07 * var(--c)) var(--h));
+  --ridge-2: oklch(0.45 calc(0.07 * var(--c)) var(--h));
+  --ridge-3: oklch(0.36 calc(0.06 * var(--c)) var(--h));
+  --ridge-4: oklch(0.275 calc(0.05 * var(--c)) var(--h));
+  --ridge-5: oklch(0.2 calc(0.04 * var(--c)) var(--h));
+  --mist: oklch(0.62 calc(0.07 * var(--c)) var(--glow));
+  --stars: 0;
+  --background: oklch(0.24 calc(0.04 * var(--c)) var(--h));
+  --popover: oklch(0.265 calc(0.04 * var(--c)) var(--h));
+  --glass-fill: 62%;
+  --hill: oklch(0.35 calc(0.065 * var(--c)) var(--h));
+  --hill-far: oklch(0.5 calc(0.075 * var(--c)) var(--h) / 0.6);
 }
 :root[data-scene="day"] {
   color-scheme: light;
+  /* The light on the horizon turns brown when it is dark enough to read on white, so use the theme's hue. */
+  --accent-h: var(--h);
   --sky:
-    radial-gradient(80% 60% at 82% 4%, #d9e9ee 0%, transparent 70%),
-    linear-gradient(168deg, #9dc3d3, #c5d9e4 36%, #e9edf2 74%, #f3f0ec);
-  --background: #f4f6f9;
-  --foreground: #10151d;
-  --muted: rgb(16 34 54 / 0.06);
-  --muted-foreground: #3b4655;
-  --popover: #ffffff;
-  --primary: #10151d;
-  --primary-foreground: #ffffff;
-  --secondary: rgb(255 255 255 / 0.6);
-  --destructive: #a1260d;
-  --border: rgb(16 34 54 / 0.13);
-  --input: rgb(16 34 54 / 0.5);
-  --ring: #10151d;
-  --brand: #1f5f7d;
-  --brand-foreground: #ffffff;
-  --paper: linear-gradient(160deg, #ffffff, #f1f5f8);
-  --paper-brand: #1f5f7d;
-  --tray: #f1f6f9;
+    radial-gradient(80% 50% at 62% 60%, oklch(0.97 calc(0.035 * var(--c)) var(--glow)), transparent 74%),
+    linear-gradient(
+      oklch(0.83 calc(0.065 * var(--c)) var(--h)),
+      oklch(0.91 calc(0.04 * var(--c)) var(--h)) 45%,
+      oklch(0.96 calc(0.02 * var(--c)) var(--glow)) 75%
+    );
+  --ridge-1: oklch(0.82 calc(0.045 * var(--c)) var(--h));
+  --ridge-2: oklch(0.73 calc(0.06 * var(--c)) var(--h));
+  --ridge-3: oklch(0.63 calc(0.07 * var(--c)) var(--h));
+  --ridge-4: oklch(0.52 calc(0.07 * var(--c)) var(--h));
+  --ridge-5: oklch(0.42 calc(0.06 * var(--c)) var(--h));
+  --mist: oklch(0.93 calc(0.025 * var(--c)) var(--h));
+  --stars: 0;
+
+  --background: oklch(0.95 calc(0.015 * var(--c)) var(--h));
+  --foreground: oklch(0.21 calc(0.025 * var(--c)) var(--h));
+  --muted: oklch(0.35 calc(0.05 * var(--c)) var(--h) / 0.08);
+  --muted-foreground: oklch(0.37 calc(0.03 * var(--c)) var(--h));
+  --popover: oklch(0.992 calc(0.004 * var(--c)) var(--h));
+  --secondary: oklch(0.35 calc(0.05 * var(--c)) var(--h) / 0.1);
+  --destructive: oklch(0.44 0.15 30);
+  --border: oklch(0.35 calc(0.05 * var(--c)) var(--h) / 0.16);
+  --input: oklch(0.35 calc(0.05 * var(--c)) var(--h) / 0.55);
+  --brand: oklch(0.47 calc(0.14 * var(--accent-c)) var(--accent-h));
+  --brand-foreground: oklch(0.99 0 0);
+
+  --glass-fill: 66%;
+  --glass-edge: oklch(1 0 0 / 0.7);
+  --glass-shine: oklch(1 0 0 / 0.8);
+  --hill: oklch(0.86 calc(0.05 * var(--c)) var(--h));
+  --hill-far: oklch(0.78 calc(0.055 * var(--c)) var(--h) / 0.55);
 }
 
-/* White pills would vanish on a white window. */
-:root[data-scene="day"] .bg-popover {
-  --secondary: rgb(16 34 54 / 0.07);
+/* How much of the wallpaper shows through a card. */
+:root[data-glass="clear"] {
+  --glass-fill: 40%;
+  --glass-blur: 22px;
+}
+:root[data-glass="clear"][data-scene="dusk"],
+:root[data-glass="clear"][data-scene="day"] {
+  --glass-fill: 58%;
+}
+:root[data-glass="solid"] {
+  --glass-fill: 100%;
 }
 
-/* The person's own colour. Light on the dark scenes, dark on the day one and on paper. */
-:root[data-accent="cyan"] {
-  --brand: #5fdcf0;
-  --brand-foreground: #04252c;
-  --paper-brand: #0b6478;
+:root[data-corners="sharp"] {
+  --corner: 0.3;
+  --control-corner: 5px;
 }
-:root[data-accent="pink"] {
-  --brand: #f0a0ff;
-  --brand-foreground: #33063c;
-  --paper-brand: #9a1fb0;
-}
-:root[data-accent="rose"] {
-  --brand: #ffa3b3;
-  --brand-foreground: #40060f;
-  --paper-brand: #b3173a;
-}
-:root[data-accent="orange"] {
-  --brand: #ffb27a;
-  --brand-foreground: #3a1600;
-  --paper-brand: #9c3f06;
-}
-:root[data-scene="day"][data-accent] {
-  --brand: var(--paper-brand);
-  --brand-foreground: #ffffff;
+:root[data-corners="round"] {
+  --corner: 1.35;
+  --control-corner: 999px;
 }
 
-/* Paper is bright in every scene, so everything on it uses dark ink. */
-.on-paper {
-  color-scheme: light;
-  --foreground: #10141d;
-  --muted: rgb(16 24 44 / 0.07);
-  --muted-foreground: #4a5364;
-  --primary: #0d1018;
-  --primary-foreground: #ffffff;
-  --secondary: rgb(16 24 44 / 0.07);
-  --destructive: #a1260d;
-  --border: rgb(16 24 44 / 0.13);
-  --input: rgb(16 24 44 / 0.5);
-  --ring: #0d1018;
-  --brand: var(--paper-brand);
-  --brand-foreground: #ffffff;
-  color: var(--foreground);
+/* The one surface of the page: cards, bars and the panel you change the page with. */
+@utility glass {
+  border: 1px solid var(--glass-edge);
+  background: color-mix(in oklab, var(--popover) var(--glass-fill), transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    var(--shadow-lift);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
 }
-
-/* The tray lies in the card's shadow, so its quiet text has to be darker. */
-.on-paper.bg-tray {
-  --muted-foreground: #2a303b;
+/* Nothing behind a solid card is visible, so do not pay for the blur. */
+:root[data-glass="solid"] .glass {
+  backdrop-filter: none;
 }
-
-@utility bg-paper-sheet {
-  background: var(--paper);
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    /* biome-ignore lint/complexity/noImportantStyles: a system wish wins over the setting. */
+    --glass-fill: 100% !important;
+  }
 }
 
 /* Answers a press before anything else happens. */
@@ -241,16 +264,21 @@
   --tip-right: 0;
   --tip-shift: 0;
 }
-.on-paper .tip::after {
-  color: #ffffff;
-}
-
 @layer base {
-  /* Everything is sized in rem, so a large window gets a larger page instead of a small one in the middle. */
+  /* Everything is sized in rem, so this scales the whole page. */
+  html {
+    font-size: calc(100% * var(--text-scale, 1));
+  }
+  /* A large window gets a larger page instead of a small one in the middle. */
   @media (min-width: 1700px) and (min-height: 900px) {
     html {
-      font-size: 118.75%;
+      font-size: calc(118.75% * var(--text-scale, 1));
     }
+  }
+  h1,
+  h2,
+  time {
+    font-family: var(--font-heading, var(--font-text, "Figtree Variable")), system-ui, sans-serif;
   }
   button,
   select,

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { build } from 'vite';
 
 const BROWSERS = ['chrome', 'edge', 'firefox'];
-const FONT_LICENSE = '../../packages/ui/node_modules/@fontsource-variable/mona-sans/LICENSE';
+const FONTS = '../../packages/ui/node_modules/@fontsource-variable';
 
 const readJson = (file: string): Record<string, unknown> => JSON.parse(fs.readFileSync(file, 'utf8'));
 
@@ -22,9 +22,11 @@ await build({
 });
 await build({ mode: 'background', build: { outDir } });
 
-// Vite lists the bundled code. The font comes in through CSS, so add its licence here.
-const fontLicense = fs.readFileSync(FONT_LICENSE, 'utf8');
-fs.appendFileSync(path.join(outDir, 'licenses.md'), `\n## Mona Sans (font)\n\n${fontLicense}`);
+// Vite lists the bundled code. Fonts come in through CSS, so add their licences here.
+for (const font of fs.readdirSync(FONTS)) {
+  const license = fs.readFileSync(path.join(FONTS, font, 'LICENSE'), 'utf8');
+  fs.appendFileSync(path.join(outDir, 'licenses.md'), `\n## ${font} (font)\n\n${license}`);
+}
 
 const { version } = readJson('package.json');
 const manifest = { ...readJson(`manifests/manifest.${browser}.json`), version };

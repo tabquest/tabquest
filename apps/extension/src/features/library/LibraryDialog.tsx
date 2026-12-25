@@ -21,7 +21,7 @@ export interface LibraryDialogProps {
 }
 
 export const LibraryDialog = ({ startTab, focusId, onClose }: LibraryDialogProps) => (
-  <Dialog title="Library" look="sheet" onClose={onClose}>
+  <Dialog title="Library" look="sheet" data-tour="library" onClose={onClose}>
     <Tabs defaultValue={startTab}>
       <TabsList className="-ml-4 mb-6">
         {TABS.map(({ id, name }) => (

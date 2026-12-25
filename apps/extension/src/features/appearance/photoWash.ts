@@ -29,15 +29,20 @@ export const washNeeded = (pixels: Rgb[], cover: Rgb, ink: Rgb): number => {
   return 1;
 };
 
-/** Reads `#rrggbb`, and `#rgb`, which the build shortens colours to. */
-export const parseHex = (colour: string): Rgb => {
-  const digits = colour.trim().slice(1);
-  const value = Number.parseInt(digits.length === 3 ? digits.replace(/./g, '$&$&') : digits, 16);
-  return [value >> 16, (value >> 8) & 255, value & 255];
+/** Lets the browser work the colour out, whatever way it is written in the stylesheet. */
+const readColour = (cssVariable: string): Rgb => {
+  const probe = document.createElement('i');
+  probe.style.color = `var(${cssVariable})`;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  const context = new OffscreenCanvas(1, 1).getContext('2d');
+  if (!context) return [0, 0, 0];
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
+  return [red, green, blue];
 };
-
-const readColour = (cssVariable: string): Rgb =>
-  parseHex(getComputedStyle(document.documentElement).getPropertyValue(cssVariable));
 
 const samplePixels = async (photo: Blob): Promise<Rgb[] | null> => {
   const [width, height] = [48, 27];

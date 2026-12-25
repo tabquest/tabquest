@@ -33,11 +33,11 @@ A file may import only from rows above its own, never from rows below. `src/ui` 
 | --- | --- |
 | `src/platform` | The browser: extension API, web addresses, downloads |
 | `src/storage` | Record types (`records.ts`), their checks (`validation.ts`), the only way to save (`database.ts`) |
-| `src/domain` | The rules, as plain functions: quests, tasks, lists, dates, backup, what is new. No React, no browser |
+| `src/domain` | The rules, as plain functions: quests, tasks, lists, dates, backup, the tour. No React, no browser |
 | `src/migration` | Moves 1.x data over. `convertV1.ts` converts, `migrateV1.ts` saves and verifies |
 | `src/ui` | Shared parts that only make sense in the extension: messages, site icons. The rest comes from `@tabquest/ui` |
 | `src/actions` | Things a person does: save a change, tell them, offer Undo. Used by every screen |
-| `src/features` | The screens: `home`, `library`, `quests`, `settings`, `popup`, `onboarding`, and `appearance` (scenes, photo) |
+| `src/features` | The screens: `home`, `library`, `quests`, `settings`, `popup`, `onboarding`, and `appearance` (themes, mountains, photo) |
 | `src/background` | Reminders, badge, right-click menu, `tq` in the address bar. Uses no screen code |
 | `src/app`, `src/entries` | Starts a page: load data, set colours, draw, recover from a crash |
 | `tests`, `e2e` | Unit tests by layer (Vitest), real browser tests (Playwright) |
@@ -52,6 +52,7 @@ A file may import only from rows above its own, never from rows below. `src/ui` 
 5. No `any`, no `!`, no nested ternaries. A cast is allowed only where a value enters from outside, such as storage or a browser API with missing types.
 6. Say names in full: `task`, not `t`. Booleans read as a question: `isOpen`, `hasFailed`.
 7. A comment says why, not what.
+8. A new feature adds a stop to `TOUR` in `domain/tour.ts`. See the end of `DESIGN.md`.
 
 ## Rules for data
 

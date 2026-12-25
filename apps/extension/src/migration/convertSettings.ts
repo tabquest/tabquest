@@ -1,22 +1,25 @@
 import { isObject, type UnknownObject } from '@/storage/guards';
 import {
   type Accent,
+  DEFAULT_LOOK,
   DEFAULT_SETTINGS,
   type DockItem,
+  type Palette,
   SEARCH_ENGINES,
   type Settings,
   SOCIAL_NETWORKS,
 } from '@/storage/records';
 import { createIdKeeper, toText, type V1Reader } from './v1Reader';
 
-/** Colour themes of 1.x that map to a colour here. The rest were the default green. */
-const THEME_ACCENTS: Record<string, Accent> = {
-  aurora_borealis: 'cyan',
-  arctic_frost: 'cyan',
-  cyber_neon: 'pink',
-  velvet_rose: 'rose',
-  ember_glow: 'orange',
+/** The closest theme here for each 1.x theme. The rest were the default: near black with green. */
+const V1_THEMES: Record<string, { palette: Palette; accent: Accent }> = {
+  aurora_borealis: { palette: 'forest', accent: 'cyan' },
+  arctic_frost: { palette: 'alpine', accent: 'cyan' },
+  cyber_neon: { palette: 'violet', accent: 'pink' },
+  velvet_rose: { palette: 'rose', accent: 'rose' },
+  ember_glow: { palette: 'ember', accent: 'orange' },
 };
+const V1_DEFAULT_THEME = { palette: 'graphite', accent: 'green' } as const;
 
 /** The favourites v1 showed to people who never opened Settings. */
 const V1_DEFAULT_FAVOURITES = [
@@ -75,11 +78,13 @@ export const convertSettings = (
     site: toText(saved?.userPortfolioUrl),
     socials: convertSocials(saved),
   };
+  const theme = V1_THEMES[toText(saved?.theme)] ?? V1_DEFAULT_THEME;
   const settings: Settings = {
     ...DEFAULT_SETTINGS,
     // All v1 themes were near-black. Keep people in the dark until they choose.
     scene: 'night',
-    accent: THEME_ACCENTS[toText(saved?.theme)] ?? 'scene',
+    accent: theme.accent,
+    look: { ...DEFAULT_LOOK, palette: theme.palette },
     name: name === 'user_name' ? '' : name,
     engine:
       SEARCH_ENGINES.find((engine) => engine === toText(saved?.searchEngine)) ?? DEFAULT_SETTINGS.engine,

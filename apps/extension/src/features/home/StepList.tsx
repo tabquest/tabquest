@@ -15,11 +15,8 @@ export const StepList = ({ quest }: { quest: Quest }) => {
     if (await applyChange(addStep(quest.id, text))) setText('');
   };
   return (
-    <div className="px-6 pb-4 tall:px-8">
-      <ol
-        aria-label="Steps"
-        className="-ml-1 max-h-30 overflow-y-auto pl-1 [@media(min-height:900px)]:max-h-60"
-      >
+    <div className="mt-3">
+      <ol aria-label="Steps" className="-ml-1 max-h-44 overflow-y-auto pl-1 tall:max-h-56">
         {[...quest.steps.filter((step) => !step.done), ...quest.steps.filter((step) => step.done)].map(
           (step) => (
             <li key={step.id}>

@@ -1,11 +1,20 @@
 import { Button } from '@tabquest/ui/button';
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { cn } from '@tabquest/ui/lib/cn';
+import { DialogsOnShow } from '@tabquest/ui/lib/dialogsOnShow';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { applyChange } from '@/actions/applyChange';
 import { canSeeAllTabs, getWindowTabs } from '@/actions/tabActions';
-import { markFeatureUsed, noteNewFeatures } from '@/domain/newFeatures';
 import { currentQuest } from '@/domain/quests';
+import {
+  type Feature,
+  markFeaturesSeen,
+  newStops,
+  noteNewFeatures,
+  TOUR,
+  type TourStop,
+} from '@/domain/tour';
 import { Backdrop } from '@/features/appearance/Backdrop';
-import { applyScene } from '@/features/appearance/scene';
+import { applyLook } from '@/features/appearance/look';
 import type { LibraryTab } from '@/features/library/LibraryDialog';
 import { ext } from '@/platform/browser';
 import { useAppState } from '@/storage/useAppState';
@@ -13,11 +22,11 @@ import { Toasts } from '@/ui/Toasts';
 import { attempt, showToast } from '@/ui/toastStore';
 import { useNow } from '@/ui/useNow';
 import { DayPlan } from './DayPlan';
-import { FocusCard } from './FocusCard';
 import { OtherQuests } from './OtherQuests';
 import { PageFooter } from './PageFooter';
 import { PageHeader } from './PageHeader';
-import type { Panel } from './panel';
+import { type Panel, panelForTour } from './panel';
+import { QuestCard } from './QuestCard';
 import { Reminders } from './Reminders';
 import { SearchBox } from './SearchBox';
 import { StartCard } from './StartCard';
@@ -37,48 +46,47 @@ const GuidedTour = lazy(async () => ({
   default: (await import('@/features/onboarding/GuidedTour')).GuidedTour,
 }));
 
-const COLUMNS =
-  'grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]';
+const QUEST_FIRST = 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]';
+const QUEST_LAST = 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]';
 
 const markWelcomed = () => applyChange(({ meta }) => ({ meta: { ...meta, welcomed: true } }));
-
-/** For someone who answered "Not now": just search, and a way back to quests. */
-const PlainStart = ({ children, onNewQuest }: { children: ReactNode; onNewQuest: () => void }) => (
-  <section data-tour="focus" className="self-center">
-    <h1 className="mb-5 text-[2.6rem] leading-[1.1] font-medium tracking-[-0.03em]">Where to?</h1>
-    {children}
-    <Button variant="ghost" className="mt-3 -ml-1" onClick={onNewQuest}>
-      Start a quest
-    </Button>
-  </section>
-);
 
 export const NewTabPage = ({ migrationProblem }: { migrationProblem: Error | null }) => {
   const state = useAppState();
   const { settings, meta } = state;
+  const { layout, hidden } = settings.look;
   const hour = useNow('minute').getHours();
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [isTouring, setIsTouring] = useState(false);
+  /** The stops of the tour that is running. */
+  const [tour, setTour] = useState<readonly TourStop[] | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const taskRef = useRef<HTMLInputElement>(null);
 
   const current = currentQuest(state);
   const hasQuests = Object.keys(state.quest).length > 0;
-  const isPlain = !current && settings.hideStart;
   // People from 1.x hear about their data instead, and are offered the same tour.
   const newsForV1 = meta.migration?.fromV1 && !meta.migration.seen ? meta.migration : null;
-  const showsWelcome = !meta.welcomed && !hasQuests && !meta.migration?.fromV1 && !isTouring;
+  const showsWelcome = !meta.welcomed && !hasQuests && !meta.migration?.fromV1 && !tour;
+  const showsQuest = !hidden.includes('quest');
+  const showsTasks = !hidden.includes('tasks');
 
-  const openLibrary = (tab: LibraryTab, focusId = '') => {
-    setPanel({ kind: 'library', tab, focusId });
-    void applyChange(markFeatureUsed('library'));
+  const openPanel = (next: Panel, feature?: Feature) => {
+    setPanel(next);
+    if (feature) void applyChange(markFeaturesSeen([feature]));
   };
+  const openLibrary = (tab: LibraryTab, focusId = '') =>
+    openPanel({ kind: 'library', tab, focusId }, 'library');
   const openNewQuest = () => setPanel({ kind: 'newQuest' });
   const editCurrent = () => current && setPanel({ kind: 'editQuest', questId: current.id });
-  const startTour = () => {
+  const startTour = (stops: readonly TourStop[] = TOUR) => {
     setPanel(null);
-    setIsTouring(true);
+    setTour(stops);
     void markWelcomed();
+  };
+  const endTour = () => {
+    setPanel(null);
+    if (tour) void applyChange(markFeaturesSeen(tour.map((stop) => stop.id)));
+    setTour(null);
   };
 
   const chooseTabs = async () => {
@@ -93,7 +101,7 @@ export const NewTabPage = ({ migrationProblem }: { migrationProblem: Error | nul
   const saveTabs = () => void attempt(startSavingTabs());
 
   useFocusShortcuts(useMemo(() => ({ '/': searchRef, q: taskRef }), []));
-  useEffect(() => applyScene(settings.scene, settings.accent, hour), [settings.scene, settings.accent, hour]);
+  useEffect(() => applyLook(settings, hour), [settings, hour]);
   useEffect(() => {
     void loadPanel();
     void applyChange(noteNewFeatures());
@@ -102,57 +110,79 @@ export const NewTabPage = ({ migrationProblem }: { migrationProblem: Error | nul
     if (migrationProblem) showToast(`Old data is not moved yet: ${migrationProblem.message}`);
   }, [migrationProblem]);
 
-  const searchBox = <SearchBox inputRef={searchRef} onOpenLibrary={openLibrary} />;
+  const startsPlain = !current && settings.hideStart;
+  const otherQuests = hasQuests && (
+    <OtherQuests onOpenQuests={() => openLibrary('quests')} onNewQuest={openNewQuest} />
+  );
+  const questColumn = showsQuest && !startsPlain && (
+    <div key="quest" className="flex min-w-0 flex-col">
+      {current ? (
+        <QuestCard key={current.id} quest={current} onEdit={editCurrent} onSaveTabs={saveTabs}>
+          {otherQuests}
+        </QuestCard>
+      ) : (
+        <StartCard>{otherQuests}</StartCard>
+      )}
+    </div>
+  );
+  const taskColumn = showsTasks && (
+    <DayPlan key="tasks" inputRef={taskRef} onOpenLists={(group) => openLibrary('lists', group)} />
+  );
+  const cards = (layout === 'right' ? [taskColumn, questColumn] : [questColumn, taskColumn]).filter(Boolean);
+  const columns = cn(
+    'grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-3.5',
+    cards.length > 1 && (layout === 'right' ? QUEST_LAST : QUEST_FIRST),
+    cards.length === 1 && 'mx-auto w-full max-w-3xl',
+  );
   return (
     <>
       <div
         id="home"
-        inert={isTouring}
-        className="mx-auto flex min-h-screen w-full max-w-[82.5rem] flex-col gap-4 px-6 py-5 lg:px-12 tall:gap-7 tall:py-7"
+        inert={tour !== null}
+        className="mx-auto flex min-h-screen w-full max-w-[80rem] flex-col gap-3.5 px-6 py-4 lg:px-10 tall:gap-6 tall:py-7"
       >
         <Backdrop />
-        <PageHeader onSaveTabs={saveTabs}>{!isPlain && searchBox}</PageHeader>
+        <PageHeader onSaveTabs={saveTabs} onShowNews={() => startTour(newStops(meta))}>
+          <SearchBox inputRef={searchRef} onOpenLibrary={openLibrary} />
+        </PageHeader>
         <Reminders />
         {settings.showProgress && (
-          <div className={COLUMNS}>
+          <div data-tour="progress" className="grid gap-x-12 gap-y-3 sm:grid-cols-2">
             <TimeProgress />
           </div>
         )}
-        <main className={`${COLUMNS} flex-1 content-center`}>
-          {isPlain ? (
-            <PlainStart onNewQuest={openNewQuest}>{searchBox}</PlainStart>
-          ) : (
-            <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-4">
-              {current ? (
-                <FocusCard key={current.id} quest={current} onEdit={editCurrent} onSaveTabs={saveTabs} />
-              ) : (
-                <StartCard />
-              )}
-              {hasQuests && (
-                <OtherQuests onOpenQuests={() => openLibrary('quests')} onNewQuest={openNewQuest} />
-              )}
-            </div>
-          )}
-          <DayPlan inputRef={taskRef} onOpenLists={(group) => openLibrary('lists', group)} />
-        </main>
+        <main className={cn(columns, 'flex-1 lg:my-auto lg:max-h-[30rem]')}>{cards}</main>
+        {startsPlain && showsQuest && (
+          <Button className="glass self-center" onClick={openNewQuest}>
+            Start a quest
+          </Button>
+        )}
         <PageFooter
           onOpenLibrary={() => openLibrary('bookmarks')}
+          onCustomise={() => openPanel({ kind: 'customise' }, 'theme')}
           onOpenSettings={() => setPanel({ kind: 'settings' })}
           onEditFavourites={() => setPanel({ kind: 'favourites' })}
         />
       </div>
       <Suspense>
-        {panel && (
-          <PagePanel
-            panel={panel}
-            onClose={() => setPanel(null)}
-            onStartTour={startTour}
-            onTabsAllowed={() => void attempt(chooseTabs())}
-          />
+        <DialogsOnShow value={tour !== null}>
+          {panel && (
+            <PagePanel
+              key={tour ? JSON.stringify(panel) : 'panel'}
+              panel={panel}
+              onClose={() => setPanel(null)}
+              onStartTour={startTour}
+              onTabsAllowed={() => void attempt(chooseTabs())}
+            />
+          )}
+        </DialogsOnShow>
+        {showsWelcome && (
+          <WelcomeDialog onClose={() => void markWelcomed()} onStartTour={() => startTour()} />
         )}
-        {showsWelcome && <WelcomeDialog onClose={() => void markWelcomed()} onStartTour={startTour} />}
-        {newsForV1 && !isTouring && <WelcomeBackDialog report={newsForV1} onStartTour={startTour} />}
-        {isTouring && <GuidedTour onClose={() => setIsTouring(false)} />}
+        {newsForV1 && !tour && <WelcomeBackDialog report={newsForV1} onStartTour={() => startTour()} />}
+        {tour && (
+          <GuidedTour stops={tour} onShow={(place) => setPanel(panelForTour(place))} onClose={endTour} />
+        )}
       </Suspense>
       <Toasts className="bottom-24" />
     </>

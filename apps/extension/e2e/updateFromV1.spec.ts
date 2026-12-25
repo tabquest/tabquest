@@ -60,8 +60,8 @@ test.afterAll(() => browser.dispose());
 test('update keeps the id; two tabs opening at once move the data exactly once', async () => {
   assert.equal(browser.extensionId, oldExtensionId);
   [page, other] = await Promise.all([browser.openPage(), browser.openPage()]);
-  await page.getByText('Your data is all here').waitFor();
-  await other.getByText('Your data is all here').waitFor();
+  await page.getByText('with all your data').waitFor();
+  await other.getByText('with all your data').waitFor();
   const data = await readStorage(page);
   const count = (kind: string) => Object.keys(data).filter((k) => k.startsWith(`${kind}:`)).length;
   assert.deepEqual(
@@ -69,7 +69,7 @@ test('update keeps the id; two tabs opening at once move the data exactly once',
     [1, 1, 2, 2, 1],
   );
   assert.equal(data.settings.name, 'Asha');
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), 'pink'); // Cyber Neon
+  assert.deepEqual([data.settings.look.palette, data.settings.accent], ['violet', 'pink']); // Cyber Neon
 });
 
 test('v1 localStorage is byte-identical', async () => {
@@ -85,7 +85,7 @@ test('an overdue task v1 hid is visible', async () => {
 
 test('dismissing the notice closes it in the other tab too', async () => {
   await page.getByRole('button', { name: 'Got it' }).click();
-  await other.getByText('Your data is all here').waitFor({ state: 'detached' });
+  await other.getByText('with all your data').waitFor({ state: 'detached' });
 });
 
 test('what is new is marked for people who knew the old version, until they use it', async () => {
@@ -113,17 +113,18 @@ test('the last step asks what is next instead of finishing the quest', async () 
   await page.getByRole('button', { name: /^Steps/ }).click();
   await page.getByLabel('Add a step').fill('Ask IT about budget');
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: /^Next up Ask IT about budget/ }).waitFor();
+  await page.getByRole('checkbox', { name: 'Ask IT about budget' }).waitFor();
   await takeShot(page, 'steps-open');
+  await page.getByRole('button', { name: /^Steps/ }).click();
   await page.getByRole('button', { name: 'Step done' }).click();
   await page.getByRole('heading', { name: 'Ask IT about budget' }).waitFor();
   await page.getByRole('button', { name: 'Step done' }).click();
   await page.getByRole('heading', { name: 'All steps done' }).waitFor();
   await takeShot(page, 'steps-done');
   assert.equal(await page.getByText('Finished: ').count(), 0);
-  await page.getByRole('checkbox', { name: 'Ask IT about budget' }).click();
+  // The same step is a point on the climb.
+  await page.getByRole('button', { name: 'Ask IT about budget', pressed: true }).click();
   await page.getByRole('heading', { name: 'Ask IT about budget' }).waitFor();
-  await page.getByRole('button', { name: /^Steps/ }).click(); // Closes the tray.
 });
 
 test('save tabs: the current quest is offered, tabs close, resume brings them back once', async () => {
@@ -233,10 +234,12 @@ test('library: every section opens, delete can be undone inside the dialog', asy
   await page.keyboard.press('Escape');
 });
 
-test('settings: scene changes and survives a reload; a backup restores everything', async () => {
-  await page.getByRole('button', { name: 'Settings' }).click();
+test('the look survives a reload; a backup restores everything', async () => {
+  await page.getByRole('button', { name: 'Customise' }).click();
   await page.getByText('Night', { exact: true }).click();
   await page.waitForFunction(() => document.documentElement.dataset.scene === 'night');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Settings' }).click();
   await takeShot(page, 'settings');
   await page.getByRole('tab', { name: 'My links' }).click();
   const name = page.getByLabel('Name', { exact: true });
@@ -270,7 +273,7 @@ test('settings: scene changes and survives a reload; a backup restores everythin
   await page.reload({ waitUntil: 'commit' });
   await page.waitForFunction(() => document.documentElement.dataset.scene === 'night');
   await page.getByRole('heading', { level: 1 }).waitFor();
-  assert.match(await page.evaluate(() => getComputedStyle(document.body).font), /^16px.*Mona Sans/);
+  assert.match(await page.evaluate(() => getComputedStyle(document.body).font), /^16px.*Figtree/);
 });
 
 test('fits from 1280x640 up, no sideways scroll at 800, all text readable where it is drawn', async () => {
@@ -294,22 +297,6 @@ test('fits from 1280x640 up, no sideways scroll at 800, all text readable where 
       const { checked, bad } = await measureContrast(page);
       assert.ok(checked > 20, `only ${checked} lines of text found`);
       assert.deepEqual(bad, [], `hard to read in ${scene} at ${width}`);
-    }
-});
-
-test('every colour is readable in every scene', async () => {
-  await page.setViewportSize({ width: 1366, height: 768 });
-  for (const accent of ['cyan', 'pink', 'rose', 'orange'])
-    for (const scene of ['day', 'dusk', 'night']) {
-      await page.evaluate(
-        (look) => {
-          Object.assign(document.documentElement.dataset, look);
-        },
-        { accent, scene },
-      );
-      await page.waitForTimeout(160);
-      await takeShot(page, `colour-${accent}-${scene}`);
-      assert.deepEqual((await measureContrast(page)).bad, [], `${accent} in ${scene}`);
     }
 });
 

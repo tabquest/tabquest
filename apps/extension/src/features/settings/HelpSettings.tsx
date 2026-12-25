@@ -1,5 +1,6 @@
 import { Button, buttonVariants } from '@tabquest/ui/button';
 import type { ReactNode } from 'react';
+import { CHAPTERS, chapterStops, type TourStop } from '@/domain/tour';
 import { usageSummary } from '@/domain/usageSummary';
 import { appVersion } from '@/platform/browser';
 import { env } from '@/platform/env';
@@ -13,7 +14,7 @@ const ExternalLink = ({ href, children }: { href: string; children: ReactNode })
   </a>
 );
 
-export const HelpSettings = ({ onStartTour }: { onStartTour: () => void }) => {
+export const HelpSettings = ({ onStartTour }: { onStartTour: (stops?: readonly TourStop[]) => void }) => {
   const state = useAppState();
   const copyUsage = () =>
     attempt(
@@ -22,11 +23,18 @@ export const HelpSettings = ({ onStartTour }: { onStartTour: () => void }) => {
     );
   return (
     <>
-      <ActionRow title="How the page works" hint="Four stops, under a minute.">
-        <Button size="sm" onClick={onStartTour}>
-          Show me around
+      <ActionRow title="Tour" hint="Everything TabQuest does, or one part of it.">
+        <Button size="sm" onClick={() => onStartTour()}>
+          Start the tour
         </Button>
       </ActionRow>
+      <div className="mb-3 flex flex-wrap gap-2">
+        {CHAPTERS.map((chapter) => (
+          <Button key={chapter} size="sm" onClick={() => onStartTour(chapterStops(chapter))}>
+            {chapter}
+          </Button>
+        ))}
+      </div>
       <ActionRow title="Something wrong?">
         <ExternalLink href={`${env.repositoryUrl}/issues/new`}>Report a problem</ExternalLink>
       </ActionRow>

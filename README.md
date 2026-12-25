@@ -46,11 +46,11 @@ Then load `dist/` as an unpacked extension.
 
 ## Features
 
-- **Quests**: a goal with its tabs, steps and notes. Save open tabs into it from the page, the toolbar, right-click or `Alt+Q`, and bring them back in one click.
+- **Quests**: a goal with its tabs, steps and notes, drawn as a climb up a mountain. Save open tabs into it from the page, the toolbar, right-click or `Alt+Q`, and bring them back in one click.
 - **Day and year in progress**, and your week at a glance.
 - **Search**: the web, your quests, bookmarks, notes and tasks from one box. Type `tq` in the address bar to jump to a quest.
 - **Library**: bookmarks, notes (plain, markdown, code) and task lists with reminders. Type `Call mum tomorrow 5pm` and the date is set.
-- **Light**: day, dusk and night, following the clock, in your own colour or over your own photo.
+- **Make it yours**: themes or your own colour, day, dusk and night, your own photo, any font, glass, corners, layout, and which cards show.
 - **Focus timer**, favourite sites, and weather if you set a city.
 - **Your data is yours**: stored in your browser only, with one-click backup and restore.
 

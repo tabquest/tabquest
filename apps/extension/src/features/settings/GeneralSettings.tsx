@@ -8,15 +8,10 @@ import { SettingRow, ToggleRow } from './SettingRow';
 /** Chrome's store rules require its own default engine, so there is nothing to choose there. */
 const CAN_CHOOSE_ENGINE = __BROWSER__ !== 'chrome';
 
-export const PageSettings = () => {
+export const GeneralSettings = () => {
   const { settings } = useAppState();
   return (
     <>
-      <ToggleRow
-        label="Day and year in progress"
-        on={settings.showProgress}
-        onChange={(showProgress) => void updateSettings({ showProgress })}
-      />
       <ToggleRow
         label="12-hour clock"
         on={settings.use12Hour}

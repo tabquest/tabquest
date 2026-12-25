@@ -1,7 +1,9 @@
 import { waitingNote } from '@/actions/questActions';
+import type { TourStop } from '@/domain/tour';
 import { LibraryDialog } from '@/features/library/LibraryDialog';
 import { QuestEditor } from '@/features/quests/QuestEditor';
 import { SaveTabsForm } from '@/features/quests/SaveTabsForm';
+import { CustomisePanel } from '@/features/settings/CustomisePanel';
 import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useAppState } from '@/storage/useAppState';
 import { Dialog } from '@/ui/Dialog';
@@ -13,7 +15,7 @@ import type { Panel } from './panel';
 export interface PagePanelProps {
   panel: Panel;
   onClose: () => void;
-  onStartTour: () => void;
+  onStartTour: (stops?: readonly TourStop[]) => void;
   /** The browser has just allowed reading the open tabs. */
   onTabsAllowed: () => void;
 }
@@ -24,8 +26,10 @@ export const PagePanel = ({ panel, onClose, onStartTour, onTabsAllowed }: PagePa
   switch (panel.kind) {
     case 'library':
       return <LibraryDialog startTab={panel.tab} focusId={panel.focusId} onClose={onClose} />;
+    case 'customise':
+      return <CustomisePanel startTab={panel.tab} onClose={onClose} />;
     case 'settings':
-      return <SettingsDialog onClose={onClose} onStartTour={onStartTour} />;
+      return <SettingsDialog startTab={panel.tab} onClose={onClose} onStartTour={onStartTour} />;
     case 'favourites':
       return <FavouriteSitesDialog onClose={onClose} />;
     case 'editQuest': {

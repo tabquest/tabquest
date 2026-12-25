@@ -4,7 +4,7 @@ import { type SubmitEvent, useState } from 'react';
 import { applyChange } from '@/actions/applyChange';
 import { addStep } from '@/domain/quests';
 
-/** Asked when nothing is left to do, so the page never has to invent a step. */
+/** Asked when nothing is left to do, so a quest always has one. */
 export const NextStepForm = ({ questId }: { questId: string }) => {
   const [text, setText] = useState('');
   const add = (event: SubmitEvent) => {
@@ -12,12 +12,12 @@ export const NextStepForm = ({ questId }: { questId: string }) => {
     void applyChange(addStep(questId, text));
   };
   return (
-    <form className="mt-5 flex max-w-lg gap-2" onSubmit={add}>
+    <form className="mt-4 flex w-full max-w-sm gap-2" onSubmit={add}>
       <Input
         aria-label="Next step"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="The smallest thing you can do"
+        placeholder="Outline the first page"
         required
       />
       <Button type="submit">Add</Button>

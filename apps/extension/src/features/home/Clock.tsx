@@ -1,7 +1,9 @@
+import { cn } from '@tabquest/ui/lib/cn';
 import { useAppState } from '@/storage/useAppState';
 import { useNow } from '@/ui/useNow';
 
-export const Clock = () => {
+/** Beside the search box, or large in the middle of the page. */
+export const Clock = ({ isCentred = false }: { isCentred?: boolean }) => {
   const { use12Hour, showSeconds } = useAppState().settings;
   const now = useNow(showSeconds ? 'second' : 'minute');
   const [hour, minute, second] = now
@@ -14,8 +16,14 @@ export const Clock = () => {
     .replace(/ ?[ap]m/i, '')
     .split(':');
   return (
-    <div className="flex items-center gap-4">
-      <time className="text-5xl whitespace-nowrap leading-none font-medium tracking-[-0.045em] tabular-nums tall:text-6xl">
+    <div className={cn('flex items-center gap-4', isCentred && '[@media(min-height:900px)]:flex-col')}>
+      <time
+        className={cn(
+          'leading-none font-medium tracking-[-0.035em] whitespace-nowrap',
+          isCentred ? 'text-6xl [@media(min-height:900px)]:text-[5.25rem]' : 'text-5xl tall:text-[3.5rem]',
+          showSeconds && 'tabular-nums',
+        )}
+      >
         {use12Hour ? Number(hour) : hour}:{minute}
         {second && <span className="text-[0.5em] tracking-normal text-muted-foreground"> {second}</span>}
         {use12Hour && (
@@ -24,9 +32,16 @@ export const Clock = () => {
           </span>
         )}
       </time>
-      <p className="text-[1.0625rem] leading-snug whitespace-nowrap">
-        <span className="block font-medium">{now.toLocaleDateString([], { weekday: 'long' })}</span>
-        <span className="block text-muted-foreground">
+      <p
+        className={cn(
+          'flex leading-snug whitespace-nowrap',
+          isCentred
+            ? 'flex-col [@media(min-height:900px)]:flex-row [@media(min-height:900px)]:gap-2'
+            : 'flex-col',
+        )}
+      >
+        <span className="font-medium">{now.toLocaleDateString([], { weekday: 'long' })}</span>
+        <span className="text-muted-foreground">
           {now.toLocaleDateString([], { month: 'long', day: 'numeric' })}
         </span>
       </p>

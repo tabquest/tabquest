@@ -7,12 +7,12 @@ const SITES = [
   { name: 'GitHub', url: 'https://github.com' },
 ];
 
-/** The whole idea as a picture: loose tabs gather into the button that brings them back. */
+/** Loose tabs gather into the button that opens them again. */
 export const TabsToCard = () => (
-  <div aria-hidden className="on-paper bg-paper-sheet relative rounded-xl px-6 py-5 shadow-lift">
+  <div aria-hidden className="relative rounded-lg bg-muted px-6 py-5">
     <p className="text-[0.9375rem] text-muted-foreground">Buy a laptop for work</p>
-    <p className="mt-1 text-2xl font-medium tracking-tight">Compare the last two</p>
-    <span className="mt-4 inline-flex h-12 items-center rounded-full bg-primary pr-6 pl-2 font-medium text-primary-foreground">
+    <p className="mt-1 text-xl font-semibold tracking-tight">Compare the last two</p>
+    <span className="mt-4 inline-flex h-12 items-center rounded-control bg-primary pr-6 pl-2 font-medium text-primary-foreground">
       {SITES.map(({ name, url }, index) => (
         <span
           key={url}
@@ -25,7 +25,7 @@ export const TabsToCard = () => (
             } as CSSProperties
           }
         >
-          <SiteIcon url={url} name={name} size={34} />
+          <SiteIcon url={url} name={name} size={30} />
         </span>
       ))}
       <span className="ml-5">Resume 3 tabs</span>

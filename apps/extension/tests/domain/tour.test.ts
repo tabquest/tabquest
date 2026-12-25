@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { FEATURES, isNewFeature, markFeatureUsed, noteNewFeatures } from '@/domain/newFeatures';
+import { isNewFeature, markFeaturesSeen, NEW_FEATURES, newStops, noteNewFeatures, TOUR } from '@/domain/tour';
 import { openTestDatabase } from '../support/testDatabase';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 1_800_000_000_000;
-const [feature] = FEATURES;
+const [feature = '', later = ''] = NEW_FEATURES;
 
 const report = (fromV1: boolean) => ({
   at: 1,
@@ -33,7 +33,6 @@ it('marks nothing on a new install', async () => {
 });
 
 it('marks a feature that ships after the install, and keeps the ones already used unmarked', async () => {
-  const [, later] = FEATURES;
   const { db } = await openWith({ migration: report(false), features: { [feature]: 0 } });
   await db.update(noteNewFeatures(NOW));
   expect(isNewFeature(db.getState().meta, later, NOW)).toBe(true);
@@ -43,6 +42,18 @@ it('marks a feature that ships after the install, and keeps the ones already use
 it('stops as soon as the feature is used', async () => {
   const { db } = await openWith({ migration: report(true) });
   await db.update(noteNewFeatures());
-  await db.update(markFeatureUsed(feature));
+  await db.update(markFeaturesSeen([feature]));
   expect(isNewFeature(db.getState().meta, feature)).toBe(false);
+});
+
+it("What's new lists only the new stops, and is empty once they were shown", async () => {
+  const { db } = await openWith({ migration: report(true) });
+  await db.update(noteNewFeatures());
+  expect(newStops(db.getState().meta).map((stop) => stop.id)).toEqual(NEW_FEATURES);
+  await db.update(markFeaturesSeen(TOUR.map((stop) => stop.id)));
+  expect(newStops(db.getState().meta)).toEqual([]);
+});
+
+it('every stop has its own id', () => {
+  expect(new Set(TOUR.map((stop) => stop.id)).size).toBe(TOUR.length);
 });

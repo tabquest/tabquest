@@ -14,24 +14,23 @@ export const FocusTimer = ({ questId }: { questId: string }) => {
   if (focus?.questId !== questId)
     return (
       <Button
-        variant="ghost"
-        size="lg"
-        className="px-5"
+        data-tour="timer"
+        className="backdrop-blur-md"
         onClick={() => void applyChange(startFocus(questId))}
       >
-        <Timer size={19} /> Focus {FOCUS_MINUTES} min
+        <Timer size={18} /> Focus {FOCUS_MINUTES} min
       </Button>
     );
   // The page's clock can lag the button by up to a second.
   const secondsLeft = Math.min(FOCUS_MINUTES * 60, Math.max(0, Math.ceil((focus.endsAt - now) / 1000)));
   return (
     <Button
-      size="lg"
-      className="px-5"
+      data-tour="timer"
+      className="backdrop-blur-md"
       onClick={() => void applyChange(stopFocus())}
       title={secondsLeft ? 'Stop focus. The toolbar icon shows ✓ when time is up.' : 'Clear'}
     >
-      <Timer size={19} />
+      <Timer size={18} />
       <span className="tabular-nums">
         {secondsLeft ? `Stop ${formatSeconds(secondsLeft)}` : 'Focus done'}
       </span>

@@ -1,15 +1,16 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../lib/cn';
 
-export const Badge = ({ className, ...props }: ComponentProps<'span'>) => (
+/** A small light beside something new. Says "New" when pointed at and to screen readers. */
+export const NewLight = ({ className, ...props }: ComponentProps<'span'>) => (
   <span
-    data-slot="badge"
+    data-slot="new-light"
+    title="New"
     {...props}
-    className={cn(
-      'inline-flex h-5.5 animate-in items-center rounded-full bg-brand px-2 text-sm font-semibold text-brand-foreground duration-500 zoom-in-50 fade-in-0',
-      className,
-    )}
-  />
+    className={cn('size-2 shrink-0 rounded-full bg-brand ring-3 ring-brand/25', className)}
+  >
+    <span className="sr-only">New</span>
+  </span>
 );
 
 export const Kbd = ({ className, ...props }: ComponentProps<'kbd'>) => (

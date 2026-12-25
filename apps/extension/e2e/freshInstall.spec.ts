@@ -36,27 +36,22 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => browser.dispose());
 
-test('the welcome explains the page in three steps, then shows each part, once', async () => {
+test('the welcome is three pages, then the tour, once', async () => {
   const next = page.getByRole('button', { name: 'Next', exact: true });
-  await page.getByRole('heading', { name: 'Close your tabs' }).waitFor();
+  await page.getByRole('heading', { name: 'Welcome to TabQuest' }).waitFor();
   await takeShot(page, 'welcome');
   assert.deepEqual((await measureContrast(page)).bad, []);
   await next.click();
   await page.getByRole('dialog').getByLabel('Quest').waitFor();
   await next.click();
-  await page.getByText('Night', { exact: true }).click();
-  await page.waitForFunction(() => document.documentElement.dataset.scene === 'night');
-  await page.getByText('Auto', { exact: true }).click();
+  await page.getByText('Forest', { exact: true }).click();
+  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--h') === '168');
+  await page.getByText('Alpine', { exact: true }).click();
   await page.getByRole('button', { name: 'Show me around' }).click();
-  await page.getByRole('dialog', { name: 'This is your next step' }).waitFor();
-  for (const stop of ['Too many tabs?', 'Small things', 'Everything else']) {
-    await next.click();
-    await page.getByRole('dialog', { name: stop }).waitFor();
-  }
-  await takeShot(page, 'tour');
-  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('dialog', { name: 'Your quest' }).waitFor();
+  await page.getByRole('button', { name: 'End tour' }).click();
   await page.reload();
-  await page.getByRole('heading', { name: 'What are you in the middle of?' }).waitFor();
+  await page.getByRole('heading', { name: 'What are you working on?' }).waitFor();
   assert.equal(await page.getByRole('dialog').count(), 0, 'the welcome came back');
 });
 
@@ -67,9 +62,9 @@ test('day and year in progress are on from the start; nothing is marked "New" on
 });
 
 test('a new install shows one question, no move notice, and saves no v1 keys', async () => {
-  await page.getByRole('heading', { name: 'What are you in the middle of?' }).waitFor();
-  assert.equal(await page.getByText('Your data is all here').count(), 0);
-  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), ['tq2:scene']);
+  await page.getByRole('heading', { name: 'What are you working on?' }).waitFor();
+  assert.equal(await page.getByText('with all your data').count(), 0);
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), ['tq2:look', 'tq2:scene']);
   await takeShot(page, 'fresh');
 });
 
@@ -278,7 +273,7 @@ test('own photo: saved small, shown after reload, removable; a non-picture is re
       return [...new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer())];
     }),
   );
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Customise' }).click();
   const pick = page.locator('input[accept="image/*"]');
   await pick.setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('nope') });
   await page.getByText('not a picture').waitFor();
@@ -287,7 +282,7 @@ test('own photo: saved small, shown after reload, removable; a non-picture is re
   await page.reload();
   await page.locator('[style*="blob:"]').waitFor({ state: 'attached' });
   for (const look of ['Day', 'Dusk', 'Night']) {
-    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Customise' }).click();
     await page.getByText(look, { exact: true }).click();
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
@@ -295,11 +290,11 @@ test('own photo: saved small, shown after reload, removable; a non-picture is re
     await takeShot(page, `photo-${look}`);
     assert.deepEqual((await measureContrast(page)).bad, [], look);
     const wash = await page
-      .locator('[style*="blob:"] > div')
+      .locator('[style*="blob:"] + div')
       .evaluate((element) => Number(getComputedStyle(element).opacity));
     assert.ok(wash < 0.8, `the picture is hidden: ${look} ${wash}`);
   }
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Customise' }).click();
   await page.getByRole('button', { name: 'Remove photo' }).click();
   await page.locator('[style*="blob:"]').waitFor({ state: 'detached' });
   await page.keyboard.press('Escape');
@@ -377,7 +372,6 @@ test('weather: asks only after a city is set, reads the answer, keeps it for the
     });
   });
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('tab', { name: 'Page' }).click();
   await page.getByLabel('Weather city').fill('Pune');
   await page.keyboard.press('Enter');
   await page.getByText('27°').waitFor();

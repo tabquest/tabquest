@@ -74,17 +74,89 @@ export const RECORD_KINDS: RecordKind[] = ['quest', 'task', 'list', 'collection'
 
 export const SCENES = ['auto', 'day', 'dusk', 'night'] as const;
 export type Scene = (typeof SCENES)[number];
-/** `scene` uses the scene's own colour. */
-export const ACCENTS = ['scene', 'cyan', 'pink', 'rose', 'orange'] as const;
+/** `scene` is the theme's own colour. */
+export const ACCENTS = ['scene', 'cyan', 'green', 'orange', 'rose', 'pink', 'custom'] as const;
 export type Accent = (typeof ACCENTS)[number];
 export const SEARCH_ENGINES = ['Google', 'DuckDuckGo', 'Bing'] as const;
 export type SearchEngine = (typeof SEARCH_ENGINES)[number];
 export const SOCIAL_NETWORKS = ['linkedin', 'github', 'twitter', 'instagram', 'reddit'] as const;
 export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
+export const PALETTES = [
+  'alpine',
+  'forest',
+  'ember',
+  'rose',
+  'violet',
+  'lagoon',
+  'dune',
+  'graphite',
+  'custom',
+] as const;
+export type Palette = (typeof PALETTES)[number];
+/** `own` is a font installed on the person's computer. */
+export const FONTS = [
+  'figtree',
+  'instrument',
+  'bricolage',
+  'outfit',
+  'nunito',
+  'newsreader',
+  'atkinson',
+  'mono',
+  'system',
+  'own',
+] as const;
+export type Font = (typeof FONTS)[number];
+export const TEXT_SIZES = ['normal', 'large', 'larger'] as const;
+export const GLASS_LEVELS = ['clear', 'frosted', 'solid'] as const;
+export const CORNERS = ['sharp', 'soft', 'round'] as const;
+export const LAYOUTS = ['left', 'right', 'centre'] as const;
+export type Layout = (typeof LAYOUTS)[number];
+export const WIDGETS = ['clock', 'quest', 'tasks', 'favourites'] as const;
+export type Widget = (typeof WIDGETS)[number];
+
+/** Everything about the page that is taste. All of it is changed in the Customise panel. */
+export interface Look {
+  palette: Palette;
+  /** Used by the custom palette, 0 to 360. */
+  hue: number;
+  /** Used by the custom accent, 0 to 360. */
+  accentHue: number;
+  glass: (typeof GLASS_LEVELS)[number];
+  corners: (typeof CORNERS)[number];
+  mountains: boolean;
+  /** In pixels, on the person's own photo. */
+  photoBlur: number;
+  font: Font;
+  /** `same` follows `font`. */
+  headingFont: Font | 'same';
+  ownFont: string;
+  textSize: (typeof TEXT_SIZES)[number];
+  /** Which side the quest is on, or everything in the middle. */
+  layout: Layout;
+  hidden: Widget[];
+}
+export const DEFAULT_LOOK: Look = {
+  palette: 'alpine',
+  hue: 200,
+  accentHue: 150,
+  glass: 'frosted',
+  corners: 'soft',
+  mountains: true,
+  photoBlur: 0,
+  font: 'figtree',
+  headingFont: 'same',
+  ownFont: '',
+  textSize: 'normal',
+  layout: 'left',
+  hidden: [],
+};
+
 export interface Settings {
   name: string;
   scene: Scene;
   accent: Accent;
+  look: Look;
   /** The person said "Not now" to the first question. */
   hideStart: boolean;
   photo: boolean;
@@ -102,6 +174,7 @@ export const DEFAULT_SETTINGS: Settings = {
   name: '',
   scene: 'auto',
   accent: 'scene',
+  look: DEFAULT_LOOK,
   hideStart: false,
   photo: false,
   engine: 'Google',
@@ -136,6 +209,6 @@ export interface Meta {
   migration: MigrationReport | null;
   /** Has been through the welcome, or skipped it. */
   welcomed: boolean;
-  /** When each new feature was first shown. See `domain/newFeatures.ts`. */
+  /** When each new feature was first shown. See `domain/tour.ts`. */
   features?: Record<string, number>;
 }

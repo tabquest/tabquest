@@ -10,11 +10,18 @@ body {
   @apply bg-background font-sans text-base wrap-anywhere text-foreground;
 }
 
-/* On the person's own picture only the strongest text colour is safe, and pills must not lighten it. */
-:root[data-photo] #home {
+/* Text straight on the person's own photo: only the strongest colour is safe there. Cards look after themselves. */
+:root[data-photo] .on-sky {
   --muted-foreground: var(--foreground);
-  --destructive: var(--foreground);
   --brand: var(--foreground);
-  --brand-foreground: var(--background);
-  --secondary: color-mix(in srgb, var(--background) 45%, transparent);
+}
+
+/* The variables of a scene are worked out once, on <html>, so a small preview has to build its own colours. */
+.theme-preview {
+  --far: oklch(0.52 calc(0.08 * var(--c)) var(--h));
+  --near: oklch(0.32 calc(0.06 * var(--c)) var(--h));
+  background: linear-gradient(
+    oklch(0.42 calc(0.08 * var(--c)) var(--h)),
+    oklch(0.8 calc(0.12 * var(--c)) var(--glow)) 85%
+  );
 }

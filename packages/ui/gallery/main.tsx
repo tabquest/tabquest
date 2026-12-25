@@ -1,12 +1,14 @@
 import { Pencil } from 'lucide-react';
 import { type ReactNode, StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Badge, Kbd } from '../src/components/badge';
+import { Kbd, NewLight } from '../src/components/badge';
 import { Button, IconButton } from '../src/components/button';
 import { Checkbox } from '../src/components/checkbox';
 import { Dialog } from '../src/components/dialog';
 import { Field } from '../src/components/field';
 import { Input, NativeSelect, Textarea } from '../src/components/input';
+import { Segmented } from '../src/components/segmented';
+import { Slider } from '../src/components/slider';
 import { Switch } from '../src/components/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../src/components/tabs';
 import { TimeRuler } from '../src/components/time-ruler';
@@ -61,8 +63,20 @@ const Controls = () => (
     <Row name="Choices">
       <Checkbox aria-label="Example tick" defaultChecked />
       <Switch aria-label="Example switch" defaultChecked />
-      <Badge>New</Badge>
+      <NewLight />
       <Kbd>/</Kbd>
+    </Row>
+    <Row name="Pickers">
+      <Segmented
+        label="Example"
+        value="a"
+        options={[
+          { value: 'a', name: 'First' },
+          { value: 'b', name: 'Second' },
+        ]}
+        onChange={() => {}}
+      />
+      <Slider aria-label="Example slider" className="max-w-60" />
     </Row>
     <Row name="Tabs">
       <Tabs defaultValue="a">
@@ -110,8 +124,8 @@ const Gallery = () => {
         <Button onClick={() => setOpen('dialog')}>Dialog</Button>
         <Button onClick={() => setOpen('sheet')}>Sheet</Button>
       </Row>
-      <div className="on-paper bg-paper-sheet rounded-2xl p-8 shadow-lift">
-        <p className="mb-7 text-muted-foreground">The same controls on paper</p>
+      <div className="glass rounded-2xl p-8">
+        <p className="mb-7 text-muted-foreground">The same controls on glass</p>
         <Controls />
       </div>
       {open && (

@@ -20,12 +20,14 @@ export const TimeProgress = () => {
   return (
     <>
       <TimeRuler
+        className="on-sky"
         label="Day in progress"
         percent={percentBetween(startOfDay(now), startOfDay(now, 1), now)}
         ticks={HOURS * 2}
         describeTick={(index) => nameHour(index / 2)}
       />
       <TimeRuler
+        className="on-sky"
         label="Year in progress"
         percent={percentBetween(startOfYear(year), startOfYear(year + 1), now)}
         ticks={WEEKS}

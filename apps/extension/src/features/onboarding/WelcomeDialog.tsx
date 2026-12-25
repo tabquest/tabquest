@@ -5,14 +5,14 @@ import { cn } from '@tabquest/ui/lib/cn';
 import { type ReactNode, type SubmitEvent, useState } from 'react';
 import { bringToFront } from '@/actions/questActions';
 import { createQuest } from '@/domain/quests';
-import { ScenePicker } from '@/features/settings/ScenePicker';
+import { ThemePicker } from '@/features/settings/ThemePicker';
 import { Dialog } from '@/ui/Dialog';
 import { TabsToCard } from './TabsToCard';
 
 const Page = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => (
   <>
-    <h2 className="text-[1.9rem] leading-[1.12] font-medium tracking-[-0.03em] text-balance">{title}</h2>
-    <p className="mt-2 mb-6 text-[1.0625rem] text-muted-foreground">{text}</p>
+    <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.02em] text-balance">{title}</h2>
+    <p className="mt-2 mb-6 text-muted-foreground">{text}</p>
     {children}
   </>
 );
@@ -43,7 +43,7 @@ export interface WelcomeDialogProps {
   onStartTour: () => void;
 }
 
-/** Three short pages for a new person. The second one makes their real first quest. */
+/** Three short pages for a new person. The second one makes their first quest. */
 export const WelcomeDialog = ({ onClose, onStartTour }: WelcomeDialogProps) => {
   const [page, setPage] = useState(0);
   const [title, setTitle] = useState('');
@@ -57,27 +57,19 @@ export const WelcomeDialog = ({ onClose, onStartTour }: WelcomeDialogProps) => {
     onStartTour();
   };
   return (
-    <Dialog
-      title="Welcome to TabQuest"
-      hideHeader
-      onClose={onClose}
-      className="w-[min(35rem,calc(100vw-2rem))]"
-    >
+    <Dialog title="Welcome" hideHeader onClose={onClose} className="w-[min(35rem,calc(100vw-2rem))]">
       <form onSubmit={(event) => void next(event)}>
         <div key={page} className="min-h-[22rem] animate-rise px-9 pt-9">
           {page === 0 && (
             <Page
-              title="Close your tabs. Keep your place."
-              text="TabQuest keeps the tabs you are working with on one card, next to what you do next. One click brings them back."
+              title="Welcome to TabQuest"
+              text="Save the tabs of something you are working on, close them, and open them again with one click."
             >
               <TabsToCard />
             </Page>
           )}
           {page === 1 && (
-            <Page
-              title="What are you in the middle of?"
-              text="We call it a quest: anything you want to finish. You can also leave this empty."
-            >
+            <Page title="What are you working on?" text="Your first quest. You can also skip this.">
               <div className="grid gap-4">
                 <Field label="Quest">
                   {(id) => (
@@ -104,8 +96,11 @@ export const WelcomeDialog = ({ onClose, onStartTour }: WelcomeDialogProps) => {
             </Page>
           )}
           {page === 2 && (
-            <Page title="Pick your light" text="Auto follows the time of day. You can change it in Settings.">
-              <ScenePicker />
+            <Page
+              title="Pick a theme"
+              text="Colours, fonts and layout can all be changed later in Customise."
+            >
+              <ThemePicker withCustom={false} />
             </Page>
           )}
         </div>

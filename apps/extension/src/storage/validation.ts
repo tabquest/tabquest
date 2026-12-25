@@ -1,16 +1,25 @@
 import { isObject, type UnknownObject } from './guards';
 import {
   ACCENTS,
+  CORNERS,
+  DEFAULT_LOOK,
   DEFAULT_SETTINGS,
+  FONTS,
   type Focus,
+  GLASS_LEVELS,
+  LAYOUTS,
+  type Look,
   type Meta,
   type MigrationReport,
+  PALETTES,
   type RecordBase,
   type RecordKind,
   type RecordMap,
   SCENES,
   SEARCH_ENGINES,
   type Settings,
+  TEXT_SIZES,
+  WIDGETS,
 } from './records';
 
 /*
@@ -102,6 +111,30 @@ export const parseRecord = <K extends RecordKind>(
 ): RecordMap[K] | null =>
   isObject(value) && value.id === id ? (parsers[kind](value) as RecordMap[K] | null) : null;
 
+const between = (v: unknown, low: number, high: number, d: number) =>
+  Math.min(high, Math.max(low, num(v, d)));
+
+const parseLook = (v: unknown): Look => {
+  const r = isObject(v) ? v : {};
+  const d = DEFAULT_LOOK;
+  return {
+    ...r,
+    palette: oneOf(r.palette, PALETTES, d.palette),
+    hue: between(r.hue, 0, 360, d.hue),
+    accentHue: between(r.accentHue, 0, 360, d.accentHue),
+    glass: oneOf(r.glass, GLASS_LEVELS, d.glass),
+    corners: oneOf(r.corners, CORNERS, d.corners),
+    mountains: r.mountains !== false,
+    photoBlur: between(r.photoBlur, 0, 40, d.photoBlur),
+    font: oneOf(r.font, FONTS, d.font),
+    headingFont: oneOf(r.headingFont, [...FONTS, 'same'], d.headingFont),
+    ownFont: str(r.ownFont),
+    textSize: oneOf(r.textSize, TEXT_SIZES, d.textSize),
+    layout: oneOf(r.layout, LAYOUTS, d.layout),
+    hidden: WIDGETS.filter((widget) => strs(r.hidden).includes(widget)),
+  };
+};
+
 export const parseSettings = (v: unknown): Settings => {
   const r = isObject(v) ? v : {};
   const d = DEFAULT_SETTINGS;
@@ -112,6 +145,7 @@ export const parseSettings = (v: unknown): Settings => {
     name: str(r.name),
     scene: oneOf(r.scene, SCENES, d.scene),
     accent: oneOf(r.accent, ACCENTS, d.accent),
+    look: parseLook(r.look),
     hideStart: bool('hideStart'),
     photo: bool('photo'),
     engine: oneOf(r.engine, SEARCH_ENGINES, d.engine),

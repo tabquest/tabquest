@@ -8,7 +8,7 @@ import { useAppState } from '@/storage/useAppState';
 import { SiteIcon } from '@/ui/SiteIcon';
 
 const ICON =
-  'tip block rounded-full transition-transform duration-300 ease-spring hover:-translate-y-1.5 active:scale-95';
+  'tip block rounded-md transition-transform duration-300 ease-spring hover:-translate-y-1.5 active:scale-95';
 
 /** The row of icons at the bottom of the page. Drag one to move it. */
 export const FavouriteSites = ({ onEdit }: { onEdit: () => void }) => {
@@ -16,7 +16,11 @@ export const FavouriteSites = ({ onEdit }: { onEdit: () => void }) => {
   const sites = favouriteSites(state);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   return (
-    <nav aria-label="Favourite sites" className="flex flex-wrap items-center justify-center gap-3">
+    <nav
+      aria-label="Favourite sites"
+      data-tour="favourites"
+      className="flex flex-wrap items-center justify-center gap-2.5 border-x border-border px-4"
+    >
       {sites.map((site, index) => (
         <a
           key={site.id}
@@ -31,14 +35,14 @@ export const FavouriteSites = ({ onEdit }: { onEdit: () => void }) => {
           }}
           className={ICON}
         >
-          <SiteIcon url={site.url} name={site.name} size={46} askGoogle={state.settings.siteIcons} />
+          <SiteIcon url={site.url} name={site.name} size={38} askGoogle={state.settings.siteIcons} />
         </a>
       ))}
       <button
         type="button"
         onClick={onEdit}
         aria-label="Edit favourites"
-        className={cn(ICON, 'grid size-11.5 place-items-center bg-secondary')}
+        className={cn(ICON, 'grid size-9.5 place-items-center bg-secondary')}
       >
         {sites.length ? <Pencil size={18} /> : <Plus size={20} />}
       </button>

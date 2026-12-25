@@ -4,8 +4,8 @@ import { type RefObject, type SubmitEvent, useState } from 'react';
 import { applyChange } from '@/actions/applyChange';
 import { addTypedTask } from '@/actions/taskActions';
 import { isThisWeek, nameDay, toLocalDate } from '@/domain/dates';
-import { markFeatureUsed } from '@/domain/newFeatures';
 import { dueDays, dueTasks, openTasks, tasksDueOn } from '@/domain/tasks';
+import { markFeaturesSeen } from '@/domain/tour';
 import { useAppState } from '@/storage/useAppState';
 import { useNow } from '@/ui/useNow';
 import { INLINE_FORM } from './inlineForm';
@@ -43,16 +43,16 @@ export const DayPlan = ({ inputRef, onOpenLists }: DayPlanProps) => {
 
   const pick = (next: string) => {
     setPicked(next === today ? null : next);
-    void applyChange(markFeatureUsed('week'));
+    void applyChange(markFeaturesSeen(['week']));
   };
   const add = async (event: SubmitEvent) => {
     event.preventDefault();
     if (await addTypedTask(text, isToday ? {} : { due: day })) setText('');
   };
   return (
-    <section aria-label="Tasks" data-tour="day" className="self-start">
-      <div className="mb-3 flex min-h-9 items-center gap-3">
-        <h2 className="text-2xl font-medium tracking-tight">{isToday ? 'Today' : nameDay(day)}</h2>
+    <section aria-label="Tasks" className="glass flex animate-rise flex-col rounded-2xl p-6 tall:p-7">
+      <div className="-mt-1.5 mb-2 flex min-h-9 items-center gap-3">
+        <h2 className="text-xl font-semibold tracking-tight">{isToday ? 'Today' : nameDay(day)}</h2>
         <NewMark feature="week" />
         <Button
           variant={overdue.length ? 'destructive' : 'ghost'}
@@ -64,11 +64,11 @@ export const DayPlan = ({ inputRef, onOpenLists }: DayPlanProps) => {
         </Button>
       </div>
       <WeekStrip now={now} selected={day} busyDays={dueDays(state)} onSelect={pick} />
-      <div className="mt-3">
+      <div className="mt-2">
         {shown.map((task) => (
           <TaskRow key={task.id} task={task} isOverdue={overdue.includes(task)} />
         ))}
-        <form className={INLINE_FORM} onSubmit={(event) => void add(event)}>
+        <form data-tour="task" className={INLINE_FORM} onSubmit={(event) => void add(event)}>
           <Plus aria-hidden size={22} className="shrink-0 text-muted-foreground" />
           <input
             ref={inputRef}

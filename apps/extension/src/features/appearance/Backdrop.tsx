@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useAppState } from '@/storage/useAppState';
+import { Mountains } from './Mountains';
 import { PhotoBackdrop } from './PhotoBackdrop';
 import { loadPhoto } from './photoStore';
 
-/** The light of this hour, or the person's own picture. */
+/** Mountains under the light of this hour, only the sky, or the person's own photo. */
 export const Backdrop = () => {
-  const { photo: usePhoto } = useAppState().settings;
+  const { photo: usePhoto, look } = useAppState().settings;
   const [photo, setPhoto] = useState<Blob | null>(null);
   useEffect(() => {
     let isCurrent = true;
@@ -19,5 +20,9 @@ export const Backdrop = () => {
     };
   }, [usePhoto]);
   if (photo) return <PhotoBackdrop photo={photo} />;
-  return <div aria-hidden className="fixed inset-0 -z-10" style={{ background: 'var(--sky)' }} />;
+  return (
+    <div aria-hidden className="fixed inset-0 -z-10" style={{ background: 'var(--sky)' }}>
+      {look.mountains && <Mountains />}
+    </div>
+  );
 };
