@@ -35,6 +35,8 @@ export const setup = () => {
         viewport: { width: 1366, height: 768 },
         args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`],
       });
+      // No test may depend on, or talk to, the real Google.
+      await t.ctx.route('https://www.google.com/s2/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="28" fill="#345"/></svg>' }));
       t.ctx.setDefaultTimeout(5000);
       t.worker = t.ctx.serviceWorkers()[0] ?? (await t.ctx.waitForEvent('serviceworker'));
       t.id = new URL(t.worker.url()).host;

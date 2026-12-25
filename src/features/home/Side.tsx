@@ -1,16 +1,13 @@
-import { BellRing, Plus } from 'lucide-react';
+import { BellRing } from 'lucide-react';
 import { useState } from 'react';
 import { useDb } from '../../storage';
 import type { Task } from '../../storage/schema';
 import { Button } from '../../ui/kit';
-import { act, say } from '../../ui/toast';
+import { act } from '../../ui/toast';
 import { useNow } from '../../ui/useNow';
-import { addTask, dueGroups, dueTime, editTask, hasClock, localStamp, openTasks, ringing, toggleTask } from '../library/tasks';
+import { addTask, dueGroups, dueTime, editTask, hasClock, localStamp, openTasks, ringing } from '../library/tasks';
+import { complete } from './actions';
 import { finishedQuests, makeCurrent, nextStep, waitingQuests, weekStart, activeQuests } from '../quests/model';
-
-export const complete = async (task: Task): Promise<void> => {
-  if (await act(toggleTask(task.id))) if (task.doneAt === null) say(`Done: ${task.title}`, () => void act(toggleTask(task.id)));
-};
 
 const dueLabel = (due: string, overdue: boolean) => {
   const d = new Date(dueTime(due));
@@ -19,8 +16,8 @@ const dueLabel = (due: string, overdue: boolean) => {
 };
 
 export const TaskRow = ({ task, overdue = false }: { task: Task; overdue?: boolean }) => (
-  <label className="flex min-h-10 cursor-pointer items-center gap-3">
-    <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={task.doneAt !== null} onChange={() => void complete(task)} />
+  <label className="flex min-h-9 cursor-pointer items-center gap-3">
+    <input type="checkbox" className="tick" checked={task.doneAt !== null} onChange={() => void complete(task)} />
     <span className={`min-w-0 flex-1 truncate ${task.doneAt ? 'text-soft line-through' : ''}`} title={task.title}>
       {task.title}
     </span>
@@ -28,7 +25,7 @@ export const TaskRow = ({ task, overdue = false }: { task: Task; overdue?: boole
   </label>
 );
 
-const SHOWN = 5;
+const SHOWN = 4;
 
 export const Today = ({ onOpenLists, inputRef }: { onOpenLists: () => void; inputRef: React.RefObject<HTMLInputElement | null> }) => {
   const s = useDb();
@@ -45,10 +42,10 @@ export const Today = ({ onOpenLists, inputRef }: { onOpenLists: () => void; inpu
     ...inbox.map((t) => ({ t, late: false })),
   ];
   return (
-    <section aria-label="Tasks" className="rounded-2xl bg-card p-5">
-      <div className="mb-1 flex items-center justify-between">
-        <h2 className="font-extrabold">Tasks</h2>
-        <button type="button" onClick={onOpenLists} className="rounded text-sm font-semibold text-soft underline-offset-4 hover:underline">
+    <section aria-label="Tasks">
+      <div className="flex min-h-9 items-center justify-between border-b border-line">
+        <h2 className="font-bold">Tasks</h2>
+        <button type="button" onClick={onOpenLists} className={`rounded text-[15px] font-semibold underline-offset-4 hover:underline ${overdue.length ? 'text-warn' : 'text-soft'}`}>
           {overdue.length ? `${overdue.length} overdue` : 'All lists'}
         </button>
       </div>
@@ -67,14 +64,16 @@ export const Today = ({ onOpenLists, inputRef }: { onOpenLists: () => void; inpu
           void act(addTask(text)).then((ok) => ok && setText(''));
         }}
       >
-        <Plus size={20} className="shrink-0 text-soft" />
+        <label htmlFor="quick-task" className="shrink-0 text-soft">
+          Quick task
+        </label>
         <input
+          id="quick-task"
           ref={inputRef}
-          aria-label="Quick task"
-          placeholder="Quick task (press Q)"
+          placeholder="Press Q"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="min-h-10 w-full bg-transparent placeholder:text-soft focus:outline-none"
+          className="min-h-9 w-full border-b-2 border-line bg-transparent placeholder:text-soft"
         />
       </form>
     </section>
@@ -88,7 +87,7 @@ export const Reminders = () => {
   const due = ringing(s, now);
   if (!due.length) return null;
   return (
-    <section role="alert" className="grid gap-2 rounded-2xl bg-card px-5 py-3 ring-2 ring-accent">
+    <section role="alert" className="grid gap-2 rounded-xl bg-card px-5 py-3 ring-2 ring-accent">
       {due.map((t) => (
         <div key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <BellRing size={20} className="shrink-0 text-warn" />
@@ -110,24 +109,31 @@ export const Reminders = () => {
   );
 };
 
-export const OtherQuests = ({ onOpenQuests }: { onOpenQuests: () => void }) => {
+export const OtherQuests = ({ onOpenQuests, onNew }: { onOpenQuests: () => void; onNew: () => void }) => {
   const s = useDb();
   const others = activeQuests(s).slice(1);
   const waiting = waitingQuests(s).length;
   const week = finishedQuests(s).filter((q) => (q.doneAt ?? 0) >= weekStart()).length;
   return (
-    <>
+    <section aria-label="Other quests">
+      <div className="flex min-h-9 items-center justify-between border-b border-line">
+        <h2 className="font-bold">Other quests</h2>
+        <button type="button" onClick={onNew} className="flex items-center gap-1 rounded text-[15px] font-semibold text-soft hover:text-ink">
+          New quest
+        </button>
+      </div>
       {others.map((q) => (
-        <button key={q.id} type="button" onClick={() => void act(makeCurrent(q.id))} className="rounded-2xl bg-card px-5 py-3.5 text-left transition hover:bg-well">
-          <span className="block truncate font-extrabold">{q.title}</span>
-          <span className="block truncate text-[15px] text-soft">Next: {nextStep(q)?.text ?? 'choose a step'}</span>
+        <button key={q.id} type="button" title="Make this the current quest" onClick={() => void act(makeCurrent(q.id))} className="group block w-full rounded py-2 text-left">
+          <span className="block truncate font-semibold underline-offset-4 group-hover:underline">{q.title}</span>
+          <span className="block truncate text-[15px] text-soft">{nextStep(q)?.text ?? 'Choose a next step'}</span>
         </button>
       ))}
+      {!others.length && <p className="py-2 text-[15px] text-soft">Nothing else open. You can keep three going at once.</p>}
       {(waiting > 0 || week > 0) && (
-        <button type="button" onClick={onOpenQuests} className="w-fit rounded px-1 text-left text-sm font-semibold underline-offset-4 hover:underline">
+        <button type="button" onClick={onOpenQuests} className="rounded py-1 text-left text-[15px] font-semibold text-soft underline-offset-4 hover:underline">
           {[waiting && `${waiting} waiting`, week && `${week} finished this week`].filter(Boolean).join(', ')}
         </button>
       )}
-    </>
+    </section>
   );
 };

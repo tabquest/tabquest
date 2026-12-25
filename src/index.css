@@ -1,11 +1,14 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/overpass';
+@import '@fontsource-variable/national-park';
 @plugin '@tailwindcss/typography';
 
+@custom-variant tall (@media (min-height: 720px));
+
 @theme inline {
-  --font-sans: 'Overpass Variable', system-ui, sans-serif;
-  --color-ground: var(--ground);
-  --color-contour: var(--contour);
+  --font-sans: 'National Park Variable', system-ui, sans-serif;
+  --color-hill: var(--hill);
+  --color-hill-ink: var(--hill-ink);
+  --color-trail: var(--trail);
   --color-card: var(--card);
   --color-well: var(--well);
   --color-ink: var(--ink);
@@ -16,68 +19,150 @@
   --color-warn: var(--warn);
 }
 
-/* The whole look lives in these three scenes. Components never name a colour. */
+/*
+ * The place comes from the logo: violet mountains with a flag on the summit.
+ * Each scene is the same place at another hour. Components never name a colour.
+ */
 :root {
-  color-scheme: light;
-  --ground: #dfeae6;
-  --contour: #b3ccc5;
-  --card: #ffffff;
-  --well: #eef4f2;
-  --ink: #0d3b44;
-  --soft: #48696e;
-  --line: #c9dad5;
-  --accent: #ff5a36;
-  --on-accent: #240a03;
-  --warn: #b32d0c;
+  color-scheme: dark;
+  --sky: linear-gradient(#100c26, #1d1645 45%, #3a2a73 78%, #57408f);
+  --sun: #4f4189;
+  --far: #35276b;
+  --far-lit: #45348a;
+  --near: #291d57;
+  --near-lit: #382972;
+  --hill: #150f30;
+  --hill-ink: #ece8fb;
+  --hill-soft: #aca3d3;
+  --trail: #3ddc97;
+  --flag: #3ddc97;
+  --pole: #ece8fb;
+  --card: #1b1440;
+  --well: #281e58;
+  --ink: #f3f0ff;
+  --soft: #c3bbe4;
+  --line: #7a6cb8;
+  --accent: #3ddc97;
+  --on-accent: #06291a;
+  --warn: #ffa48f;
 }
 :root[data-scene='dusk'] {
-  --ground: #f3bfa8;
-  --contour: #dd9a7f;
-  --card: #fff5ef;
-  --well: #fbe6da;
-  --ink: #3b1522;
-  --soft: #74434a;
-  --line: #e9c3b1;
-  --warn: #a3260a;
+  --sky: linear-gradient(#2a1748, #54275f 45%, #96415f 72%, #a04a62);
+  --sun: #a13f48;
+  --far: #73325a;
+  --far-lit: #8c4065;
+  --near: #4d2450;
+  --near-lit: #64305e;
+  --hill: #26133b;
+  --hill-soft: #c7a9c9;
+  --trail: #ffc15e;
+  --flag: #ffc15e;
+  --card: #331a4b;
+  --well: #45265e;
+  --ink: #fff3ea;
+  --soft: #f2dae2;
+  --line: #a878ad;
+  --accent: #ffc15e;
+  --on-accent: #35200a;
+  --warn: #ffd2c2;
 }
-:root[data-scene='night'] {
-  color-scheme: dark;
-  --ground: #08262d;
-  --contour: #17495a;
-  --card: #103843;
-  --well: #0b2e37;
-  --ink: #e8f3f0;
-  --soft: #a3c2c0;
-  --line: #235462;
-  --warn: #ff9a80;
+:root[data-scene='day'] {
+  color-scheme: light;
+  --sky: linear-gradient(#a9c4f7, #cbdafb 45%, #eae9fd 80%);
+  --sun: #fffbe6;
+  --far: #b9b4ec;
+  --far-lit: #cfcbf6;
+  --near: #a79ee9;
+  --near-lit: #b6acef;
+  --hill: #2f2264;
+  --trail: #ffffff;
+  --flag: #5232c4;
+  --pole: #2f2264;
+  --hill-soft: #bdb4e6;
+  --card: #ffffff;
+  --well: #efedfb;
+  --ink: #1b1240;
+  --soft: #352b63;
+  --line: #7d79b8;
+  --accent: #5232c4;
+  --on-accent: #ffffff;
+  --warn: #7a1206;
 }
 
 /* Outside any layer on purpose: Chrome gives extension pages a small default font that beats layered rules. */
 body {
-  @apply bg-ground font-sans text-base wrap-anywhere text-ink;
+  @apply bg-hill font-sans text-base wrap-anywhere text-ink;
 }
 
 @layer base {
-  button:not(:disabled),
+  button,
   select,
-  summary {
+  summary,
+  label:has(input[type='checkbox'], input[type='radio']) {
     cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
   }
   :focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
   }
+  .on-hill :focus-visible {
+    outline-color: var(--trail);
+  }
   dialog {
     margin: auto;
   }
   dialog::backdrop {
-    background: rgb(0 20 26 / 0.55);
+    background: rgb(12 8 32 / 0.6);
   }
 }
 
-@utility contours {
-  background: var(--contour);
-  mask: url('/map.svg') center / cover no-repeat;
+/* On the person's own picture only the strongest text colour is safe. */
+:root[data-photo] :is(header, main) {
+  --soft: var(--ink);
+  --warn: var(--ink);
+  --line: var(--ink);
+}
+
+@media (pointer: coarse) {
+  button,
+  label:has(input[type='checkbox']) {
+    min-height: 2.75rem;
+  }
+}
+
+/* One checkbox everywhere. The browser's own turns grey on dark pages. */
+@utility tick {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--soft);
+  border-radius: 5px;
+  cursor: pointer;
+  &::before {
+    content: '';
+    width: 0.32rem;
+    height: 0.62rem;
+    border: solid var(--on-accent);
+    border-width: 0 2.5px 2.5px 0;
+    transform: translateY(-1px) rotate(45deg) scale(0);
+    transition: transform 0.12s;
+  }
+  &:hover {
+    border-color: var(--accent);
+  }
+  &:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+    &::before {
+      transform: translateY(-1px) rotate(45deg) scale(1);
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

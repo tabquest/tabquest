@@ -4,7 +4,7 @@ import { hostOf, isWebUrl, toWebUrl } from '../../platform/browser';
 import { useDb } from '../../storage';
 import { stamp } from '../../storage/db';
 import type { Link } from '../../storage/schema';
-import { Button, Dialog, Empty, Field, IconButton, Input, Select, SiteIcon } from '../../ui/kit';
+import { Button, Dialog, Empty, Field, IconButton, Inline, Input, Select, SiteIcon } from '../../ui/kit';
 import { act, removeWithUndo, say } from '../../ui/toast';
 import { Groups } from './Groups';
 import { deleteCollection } from './tasks';
@@ -43,7 +43,7 @@ export const Bookmarks = () => {
       />
       <div>
         <div className="mb-4 flex gap-2">
-          <Input aria-label="Filter bookmarks" placeholder="Filter bookmarks" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <Inline label="Filter" placeholder="Title, site or tag" value={filter} onChange={(e) => setFilter(e.target.value)} />
           <IconButton label={grid ? 'Show as list' : 'Show as grid'} onClick={() => void act((x) => ({ settings: { ...x.settings, linkView: grid ? 'list' : 'grid' } }))}>
             {grid ? <ListIcon size={18} /> : <Grid2x2 size={18} />}
           </IconButton>

@@ -2,13 +2,14 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react';
 import { hostOf } from '../platform/browser';
 import { useDb } from '../storage';
+import { brandIcon } from './brandIcons';
 import { Toasts } from './toast';
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
 
 const looks = {
   main: 'bg-accent text-on-accent font-bold hover:brightness-105 px-5',
-  line: 'border border-line bg-card hover:bg-well px-4 font-semibold',
+  line: 'border border-line bg-card text-ink hover:bg-well px-4 font-semibold',
   quiet: 'hover:bg-well px-3 font-semibold',
 };
 export const Button = ({ look = 'line', className, ...p }: ComponentProps<'button'> & { look?: keyof typeof looks }) => (
@@ -16,7 +17,7 @@ export const Button = ({ look = 'line', className, ...p }: ComponentProps<'butto
     type="button"
     {...p}
     className={cx(
-      'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg text-[15px] whitespace-nowrap transition disabled:opacity-50',
+      'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-[15px] whitespace-nowrap transition active:translate-y-px disabled:opacity-50',
       looks[look],
       className,
     )}
@@ -30,7 +31,7 @@ export const IconButton = ({ label, className, ...p }: ComponentProps<'button'> 
     title={label}
     aria-label={label}
     {...p}
-    className={cx('grid size-9 shrink-0 place-items-center rounded-lg text-soft transition hover:bg-well hover:text-ink', className)}
+    className={cx('grid size-11 shrink-0 place-items-center rounded-lg text-soft transition hover:bg-well hover:text-ink', className)}
   />
 );
 
@@ -58,7 +59,7 @@ export const Toggle = ({ label, hint, on, onChange }: { label: string; hint?: st
       <span className="font-semibold">{label}</span>
       {hint && <span className="block text-sm text-soft">{hint}</span>}
     </span>
-    <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-1 size-5 shrink-0 accent-accent" />
+    <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-1 tick" />
   </label>
 );
 
@@ -74,7 +75,7 @@ export const Dialog = ({ title, onClose, wide, children }: { title: string; onCl
       // React passes an inner dialog's close event up to this one, so check whose it is.
       onClose={(e) => e.target === ref.current && onClose()}
       onMouseDown={(e) => e.target === ref.current && ref.current?.close()}
-      className={cx('max-h-[90vh] rounded-2xl bg-card p-0 text-ink shadow-2xl', wide ? 'h-[86vh] w-[min(1040px,94vw)]' : 'w-[min(480px,94vw)]')}
+      className={cx('max-h-[90vh] rounded-xl bg-card p-0 text-ink shadow-2xl', wide ? 'h-[86vh] w-[min(1040px,94vw)]' : 'w-[min(480px,94vw)]')}
     >
       <div className={cx('flex flex-col', wide ? 'h-full' : 'max-h-[90vh]')}>
         <header className="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
@@ -92,28 +93,46 @@ export const Dialog = ({ title, onClose, wide, children }: { title: string; onCl
   );
 };
 
-/** A letter in a steady colour. Real icons are opt-in because they come from Google. */
+/** A bundled icon for popular sites, else a letter. Asking Google for the rest is opt-in. */
 export const SiteIcon = ({ url, name, size = 32 }: { url: string; name: string; size?: number }) => {
   const { siteIcons } = useDb().settings;
   const host = hostOf(url);
-  const hue = [...host].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7);
+  const brand = brandIcon(host);
   return (
     <span
       aria-hidden
-      className="relative grid shrink-0 place-items-center overflow-hidden rounded-lg font-bold text-white"
-      style={{ width: size, height: size, fontSize: size * 0.48, background: `oklch(0.48 0.1 ${hue})` }}
+      className={cx('relative grid shrink-0 place-items-center overflow-hidden rounded-[22%] font-bold', brand ? 'text-white' : 'bg-well text-ink')}
+      style={{ width: size, height: size, fontSize: size * 0.48, background: brand?.[0] }}
     >
-      {(name || host).trim().charAt(0).toUpperCase()}
-      {siteIcons && (
+      {brand ? (
+        <svg viewBox="0 0 24 24" className="size-[56%]" fill="currentColor">
+          <path d={brand[1]} />
+        </svg>
+      ) : (
+        (name || host).trim().charAt(0).toUpperCase()
+      )}
+      {siteIcons && !brand && (
         <img
           src={`https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(host)}`}
           alt=""
-          className="absolute inset-0 size-full bg-white object-contain p-1"
+          width={size}
+          height={size}
+          // The letter shows until the icon has arrived.
+          className="absolute inset-0 size-full bg-white object-contain p-1 opacity-0"
+          onLoad={(e) => e.currentTarget.classList.remove('opacity-0')}
           onError={(e) => e.currentTarget.remove()}
         />
       )}
     </span>
   );
 };
+
+/** A short label beside its field, for one-line forms. */
+export const Inline = ({ label, className, ...p }: ComponentProps<'input'> & { label: string }) => (
+  <label className="flex min-w-0 flex-1 items-center gap-3">
+    <span className="shrink-0 font-semibold">{label}</span>
+    <Input {...p} className={className} />
+  </label>
+);
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="py-10 text-center text-soft">{children}</p>;

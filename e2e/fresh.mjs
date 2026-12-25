@@ -1,5 +1,6 @@
 // A brand new install: the features a first-time user meets, with ordinary and extreme content.
 import assert from 'node:assert/strict';
+import { lowContrast } from './contrast.mjs';
 import { setup, stored } from './lib.mjs';
 
 const t = setup();
@@ -110,7 +111,17 @@ try {
     await page.keyboard.press('Escape');
   });
   await step('own photo: saved small, shown after reload, removable; a non-picture is refused', async () => {
-    const png = await page.screenshot();
+    // Half black, half white: the hardest picture to put text on.
+    const png = Buffer.from(
+      await page.evaluate(async () => {
+        const c = new OffscreenCanvas(1600, 900);
+        const x = c.getContext('2d');
+        x.fillRect(0, 0, 1600, 900);
+        x.fillStyle = '#fff';
+        for (let i = 0; i < 4; i++) x.fillRect(i * 400, 0, 200, 900);
+        return [...new Uint8Array(await (await c.convertToBlob()).arrayBuffer())];
+      }),
+    );
     await page.getByRole('button', { name: 'Settings' }).click();
     const pick = page.locator('input[accept="image/*"]');
     await pick.setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('nope') });
@@ -119,7 +130,17 @@ try {
     await page.getByRole('button', { name: 'Remove photo' }).waitFor();
     await page.reload();
     await page.locator('[style*="blob:"]').waitFor({ state: 'attached' });
-    await shot(page, 'photo');
+    for (const look of ['Day', 'Dusk', 'Night']) {
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await page.getByText(look, { exact: true }).click();
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog'));
+      await page.waitForTimeout(400); // the wash is measured from the picture
+      await shot(page, `photo-${look}`);
+      assert.deepEqual((await lowContrast(page)).bad, [], look);
+      const wash = await page.locator('[style*="blob:"] > div').evaluate((el) => Number(el.style.opacity));
+      assert.ok(wash < 0.8, `the picture is hidden: ${look} ${wash}`);
+    }
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Remove photo' }).click();
     await page.locator('[style*="blob:"]').waitFor({ state: 'detached' });
@@ -165,6 +186,11 @@ try {
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       await shot(page, `extreme-${width}`);
       assert.ok(over <= 0, `${width} wide overflows sideways by ${over}`);
+      for (const look of ['day', 'dusk', 'night']) {
+        await page.evaluate((s) => (document.documentElement.dataset.scene = s), look);
+        await page.waitForTimeout(160);
+        assert.deepEqual((await lowContrast(page)).bad, [], `${look} at ${width}`);
+      }
     }
     await page.setViewportSize({ width: 1366, height: 768 });
   });

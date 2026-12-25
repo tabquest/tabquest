@@ -4,7 +4,7 @@ import { useDb } from '../../storage';
 import type { Quest } from '../../storage/schema';
 import { Button, Empty, IconButton } from '../../ui/kit';
 import { act } from '../../ui/toast';
-import { QuestEditor } from '../home/QuestCard';
+import { QuestEditor } from '../quests/QuestEditor';
 import { activeQuests, finishedQuests, makeCurrent, nextStep, waitingQuests, weekStart } from '../quests/model';
 
 export const Quests = ({ onLeave }: { onLeave: () => void }) => {

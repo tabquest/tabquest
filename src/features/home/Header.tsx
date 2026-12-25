@@ -8,17 +8,22 @@ import { isWebUrl } from '../../platform/browser';
 export const Clock = () => {
   const { use12Hour, showSeconds } = useDb().settings;
   const now = useNow(showSeconds ? 'second' : 'minute');
+  const [hour, ...rest] = now
+    .toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', second: showSeconds ? '2-digit' : undefined, hourCycle: use12Hour ? 'h12' : 'h23' })
+    .replace(/ ?[ap]m/i, '')
+    .split(':');
   return (
     <div>
-      <time className="block text-4xl leading-none font-extrabold tabular-nums">
-        {now.toLocaleTimeString([], {
-          hour: 'numeric',
-          minute: '2-digit',
-          second: showSeconds ? '2-digit' : undefined,
-          hourCycle: use12Hour ? 'h12' : 'h23',
-        })}
+      <time className="flex items-baseline text-6xl leading-none font-bold tabular-nums tall:text-7xl">
+        <span className="text-accent">{use12Hour ? Number(hour) : hour}</span>
+        {rest.map((part, i) => (
+          <span key={i} className={i ? 'text-[0.5em] text-soft' : ''}>
+            :{part}
+          </span>
+        ))}
+        {use12Hour && <span className="ml-2 text-xl font-semibold text-soft">{now.getHours() < 12 ? 'am' : 'pm'}</span>}
       </time>
-      <p className="mt-1 font-semibold text-soft">{now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+      <p className="mt-1.5 text-lg font-semibold text-soft">{now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</p>
     </div>
   );
 };
@@ -84,8 +89,8 @@ export const Progress = () => {
             <span>{name}</span>
             <span>{percent}%</span>
           </div>
-          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-card">
-            <div className="h-full bg-ink" style={{ width: `${percent}%` }} />
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
+            <div className="h-full bg-accent" style={{ width: `${percent}%` }} />
           </div>
         </div>
       ))}
@@ -110,7 +115,7 @@ export const Profile = ({ settings }: { settings: Settings }) => {
     .filter(([, url]) => isWebUrl(url));
   return (
     <details className="relative">
-      <summary className="grid min-h-10 list-none place-items-center rounded-lg bg-card px-4 font-semibold">{name || 'My links'}</summary>
+      <summary className="grid min-h-10 list-none place-items-center rounded-lg px-3 font-semibold hover:bg-well">{name || 'My links'}</summary>
       <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl bg-card p-2 shadow-xl">
         {profile.role && <p className="px-3 py-1 text-sm text-soft">{profile.role}</p>}
         {links.map(([label, url]) => (

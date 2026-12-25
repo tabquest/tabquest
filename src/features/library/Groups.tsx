@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { stamp, type Change, type State } from '../../storage/db';
 import type { Collection } from '../../storage/schema';
@@ -100,13 +100,14 @@ export const Groups = ({
           if (made.title) void act(() => ({ put: { [kind]: [made] } })).then((ok) => ok && (setAdding(''), onSelect(made.id)));
         }}
       >
-        <Plus size={17} className="shrink-0 text-soft" />
+        <label htmlFor={`new-${kind}`} className="shrink-0 text-soft">
+          New {noun}
+        </label>
         <input
-          aria-label={`New ${noun}`}
-          placeholder={`New ${noun}`}
+          id={`new-${kind}`}
           value={adding}
           onChange={(e) => setAdding(e.target.value)}
-          className="min-h-10 w-full bg-transparent placeholder:text-soft focus:outline-none"
+          className="min-h-9 w-full border-b border-line bg-transparent"
         />
       </form>
     </div>

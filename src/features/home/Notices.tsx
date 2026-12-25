@@ -18,7 +18,7 @@ export const MovedNotice = () => {
   ];
   const close = () => act((s) => (s.meta.migration ? { meta: { ...s.meta, migration: { ...s.meta.migration, seen: true } } } : null));
   return (
-    <section className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-card px-5 py-4">
+    <section className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-card px-5 py-4">
       <div className="min-w-60 flex-1">
         <h2 className="font-extrabold">{m.failed.length ? 'Welcome to TabQuest 2. Some old data could not be read.' : 'Welcome to TabQuest 2. Everything moved over.'}</h2>
         <p className="text-soft">

@@ -63,7 +63,7 @@ export const ParkForm = ({ tabs, start = null, onDone }: { tabs: OpenTab[]; star
               <label key={t.id} className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-well">
                 <input
                   type="checkbox"
-                  className="size-4 shrink-0 accent-accent"
+                  className="tick"
                   checked={!off.has(t.id)}
                   onChange={() => setOff((o) => new Set(o.has(t.id) ? [...o].filter((x) => x !== t.id) : [...o, t.id]))}
                 />

@@ -1,4 +1,4 @@
-import { Camera, Search } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { useId, useState, type RefObject } from 'react';
 import { ext, isWebUrl } from '../../platform/browser';
 import { db, useDb } from '../../storage';
@@ -96,13 +96,12 @@ export const SearchBox = ({ inputRef, onOpen }: { inputRef: RefObject<HTMLInputE
     <div className="relative w-full">
       <form
         role="search"
-        className="flex items-center rounded-xl bg-card pr-1 pl-4"
+        className="flex items-center rounded-xl border border-line bg-card pr-1.5 pl-4 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent"
         onSubmit={(e) => {
           e.preventDefault();
           pick(hits[at]);
         }}
       >
-        <Search size={20} className="shrink-0 text-soft" />
         <input
           ref={inputRef}
           role="combobox"
@@ -111,7 +110,7 @@ export const SearchBox = ({ inputRef, onOpen }: { inputRef: RefObject<HTMLInputE
           aria-controls={listId}
           aria-activedescendant={open && at >= 0 ? `${listId}-${at}` : undefined}
           autoComplete="off"
-          placeholder="Search the web, quests and library"
+          placeholder="The web, your quests, your library"
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -129,13 +128,16 @@ export const SearchBox = ({ inputRef, onOpen }: { inputRef: RefObject<HTMLInputE
               e.currentTarget.blur();
             }
           }}
-          className="min-h-12 w-full bg-transparent px-3 placeholder:text-soft focus:outline-none"
+          className="min-h-12 w-full bg-transparent px-3 text-lg placeholder:text-soft tall:min-h-14 focus:outline-none"
         />
         {usesBrowserEngine && (
-          <a href="https://lens.google.com" title="Search with Google Lens" aria-label="Search with Google Lens" className="grid size-10 shrink-0 place-items-center rounded-lg text-soft hover:bg-well hover:text-ink">
+          <a href="https://lens.google.com" title="Search with Google Lens" aria-label="Search with Google Lens" className="grid size-11 shrink-0 place-items-center rounded-lg text-soft hover:bg-well hover:text-ink">
             <Camera size={20} />
           </a>
         )}
+        <button type="submit" className="min-h-11 shrink-0 rounded-lg px-4 font-bold whitespace-nowrap hover:bg-well">
+          Search
+        </button>
       </form>
       {open && (
         <ul id={listId} role="listbox" className="absolute inset-x-0 z-30 mt-2 max-h-[60vh] overflow-y-auto rounded-xl bg-card p-2 shadow-2xl">

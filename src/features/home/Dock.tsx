@@ -1,10 +1,10 @@
-import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { isWebUrl, toWebUrl } from '../../platform/browser';
 import { useDb } from '../../storage';
 import { stamp } from '../../storage/db';
 import type { DockItem } from '../../storage/schema';
-import { Button, Dialog, IconButton, Input, SiteIcon } from '../../ui/kit';
+import { Button, Dialog, Field, IconButton, Input, SiteIcon } from '../../ui/kit';
 import { act, removeWithUndo, say } from '../../ui/toast';
 
 const SUGGESTED = [
@@ -34,7 +34,7 @@ export const Dock = () => {
   const [editing, setEditing] = useState(false);
   const [dragged, setDragged] = useState<string | null>(null);
   return (
-    <nav aria-label="Favourite sites" className="flex flex-wrap items-center justify-center gap-2">
+    <nav aria-label="Favourite sites" className="flex flex-wrap items-start justify-center gap-x-2 gap-y-1">
       {items.map((d, i) => (
         <a
           key={d.id}
@@ -46,15 +46,18 @@ export const Dock = () => {
             e.preventDefault();
             if (dragged && dragged !== d.id) void moveTo(dragged, i);
           }}
-          className="flex min-h-11 items-center gap-2.5 rounded-xl bg-card py-1.5 pr-4 pl-2 font-semibold transition hover:bg-well"
+          className="group flex w-19 flex-col items-center gap-1.5 rounded-lg py-1"
         >
-          <SiteIcon url={d.url} name={d.name} size={28} />
-          <span className="max-w-36 truncate">{d.name}</span>
+          <span className="transition group-hover:-translate-y-1">
+            <SiteIcon url={d.url} name={d.name} size={46} />
+          </span>
+          <span className="w-full truncate text-center text-sm">{d.name}</span>
         </a>
       ))}
-      <Button look="quiet" onClick={() => setEditing(true)} aria-label="Edit favourites">
-        <Pencil size={16} /> {items.length === 0 && 'Add favourite sites'}
-      </Button>
+      <button type="button" onClick={() => setEditing(true)} aria-label="Edit favourites" className="group flex w-19 flex-col items-center gap-1.5 rounded-lg py-1">
+        <span className="grid size-11.5 place-items-center rounded-[22%] border-2 border-dashed border-(--hill-soft) transition group-hover:border-trail">{items.length ? <Pencil size={17} /> : <Plus size={20} />}</span>
+        <span className="text-sm">{items.length ? 'Edit' : 'Add sites'}</span>
+      </button>
       {editing && <DockEditor onClose={() => setEditing(false)} />}
     </nav>
   );
@@ -87,7 +90,7 @@ const DockEditor = ({ onClose }: { onClose: () => void }) => {
         ))}
       </ul>
       <form
-        className="mt-4 grid gap-2 sm:grid-cols-[1fr_1.4fr_auto]"
+        className="mt-4 grid items-end gap-2 sm:grid-cols-[1fr_1.4fr_auto]"
         onSubmit={(e) => {
           e.preventDefault();
           const good = toWebUrl(url);
@@ -95,8 +98,8 @@ const DockEditor = ({ onClose }: { onClose: () => void }) => {
           void add(name.trim() || new URL(good).hostname.replace(/^www\./, ''), good).then((ok) => ok && (setName(''), setUrl('')));
         }}
       >
-        <Input aria-label="Name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-        <Input aria-label="Address" placeholder="example.com" value={url} onChange={(e) => setUrl(e.target.value)} required />
+        <Field label="Name">{(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+        <Field label="Address">{(id) => <Input id={id} placeholder="example.com" value={url} onChange={(e) => setUrl(e.target.value)} required />}</Field>
         <Button type="submit" look="main">
           Add
         </Button>

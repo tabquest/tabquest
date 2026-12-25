@@ -13,11 +13,10 @@
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm test",
     "e2e": "node e2e/update.mjs && node e2e/fresh.mjs",
-    "map": "node scripts/make-map.mjs",
     "prepare": "husky"
   },
   "dependencies": {
-    "@fontsource-variable/overpass": "^5.3.1",
+    "@fontsource-variable/national-park": "^5.3.1",
     "lucide-react": "^1.49.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

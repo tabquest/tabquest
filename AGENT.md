@@ -36,7 +36,7 @@ Adding a permission that shows a warning **turns the extension off** for everyon
 
 ## Rules for the look
 
-Colours exist only as the scene variables in `src/index.css`; components use names such as `bg-card` and `text-soft`. Check a change in day, dusk and night, and at 1280x640. Text is at least 14px. Everything works from the keyboard.
+Read `DESIGN.md` first: it gives the reason for every choice. Colours exist only as the scene variables in `src/index.css`; components use names such as `bg-card` and `text-soft`. Check a change in day, dusk and night, and at 1280x640. Text is at least 14px. Everything works from the keyboard. The browser tests measure text contrast on the drawn page and fail below 4.5:1.
 
 ## Commits
 

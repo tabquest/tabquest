@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { lowContrast } from './contrast.mjs';
 import { setup, stored } from './lib.mjs';
 
 const t = setup();
@@ -61,6 +62,8 @@ try {
   await step('an overdue task v1 hid is visible', async () => {
     await page.getByText('Send invoice').first().waitFor();
     await shot(page, 'updated');
+    const over = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    assert.ok(over <= 0, `the first screen after the update needs ${over}px of scrolling`);
   });
   await step('dismissing the notice closes it in the other tab too', async () => {
     await page.getByRole('button', { name: 'Got it' }).click();
@@ -79,8 +82,8 @@ try {
     await page.getByRole('checkbox', { name: 'Check battery tests' }).click();
     await page.getByRole('heading', { name: 'Ask IT about budget' }).waitFor();
     await page.getByRole('checkbox', { name: 'Ask IT about budget' }).click();
-    await page.getByText('Quest finished').waitFor();
-    await page.getByRole('button', { name: 'Undo' }).click();
+    await page.getByText('Summit reached').waitFor();
+    await page.getByRole('button', { name: 'Undo' }).last().click();
     await page.getByRole('heading', { name: 'Ask IT about budget' }).waitFor();
   });
   await step('park tabs: saved, closed, then resumed', async () => {
@@ -171,9 +174,9 @@ try {
     await page.reload({ waitUntil: 'commit' });
     await page.waitForFunction(() => document.documentElement.dataset.scene === 'night');
     await page.getByRole('heading', { level: 1 }).waitFor();
-    assert.match(await page.evaluate(() => getComputedStyle(document.body).font), /^16px.*Overpass/);
+    assert.match(await page.evaluate(() => getComputedStyle(document.body).font), /^16px.*National Park/);
   });
-  await step('fits from 1280x640 up; no sideways scroll at 800', async () => {
+  await step('fits from 1280x640 up, no sideways scroll at 800, all text readable where it is drawn', async () => {
     for (const scene of ['day', 'dusk', 'night'])
       for (const [width, height] of [[1280, 640], [1366, 768], [1920, 1080], [800, 700]]) {
         await page.setViewportSize({ width, height });
@@ -183,7 +186,40 @@ try {
         await shot(page, `${scene}-${width}`);
         assert.ok(over[0] <= 0, `${width} wide overflows sideways by ${over[0]}`);
         if (width >= 1280) assert.ok(over[1] <= 0, `${width}x${height} needs ${over[1]}px of scrolling`);
+        const { checked, bad } = await lowContrast(page);
+        assert.ok(checked > 20, `only ${checked} lines of text found`);
+        assert.deepEqual(bad, [], `hard to read in ${scene} at ${width}`);
       }
+  });
+  await step('the flag finishes the quest, Undo brings it back', async () => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const title = await page.getByRole('heading', { level: 1 }).innerText();
+    await page.getByRole('button', { name: 'Finish quest' }).click();
+    await page.getByText('Summit reached').waitFor();
+    await page.getByRole('button', { name: 'Undo' }).last().click();
+    await page.getByRole('heading', { level: 1, name: title }).waitFor();
+  });
+  await step('Tab reaches every control; each has a name, a visible focus ring and a pointer', async () => {
+    await page.evaluate(() => document.activeElement?.blur());
+    const reached = new Set();
+    for (let i = 0; i < 80; i++) {
+      await page.keyboard.press('Tab');
+      const at = await page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body) return null;
+        el.dataset.n ??= String(Math.random());
+        const ring = [el, el.closest('form')].some((x) => x && getComputedStyle(x).outlineStyle !== 'none') || getComputedStyle(el).outlineStyle !== 'none';
+        const name = el.ariaLabel || el.innerText?.trim() || el.labels?.[0]?.innerText || '';
+        return { n: el.dataset.n, ring, name, cursor: getComputedStyle(el).cursor, typing: el.matches('input:not([type=checkbox])'), html: el.outerHTML.slice(0, 120) };
+      });
+      if (!at || reached.has(at.n)) continue;
+      reached.add(at.n);
+      assert.ok(at.ring, `no focus ring: ${at.html}`);
+      assert.ok(at.name, `no name: ${at.html}`);
+      assert.ok(at.typing || at.cursor === 'pointer', `no pointer: ${at.html}`);
+    }
+    const missed = await page.evaluate(() => [...document.querySelectorAll('a[href], button:enabled, input')].filter((x) => x.checkVisibility() && !x.dataset.n).map((x) => x.outerHTML.slice(0, 120)));
+    assert.deepEqual(missed, []);
   });
   await step('restarting the browser keeps everything and moves nothing again', async () => {
     const data = await stored(page);

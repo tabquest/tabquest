@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
 export const Recovery = ({ error }: { error: Error }) => (
   <main className="grid min-h-screen place-items-center p-6">
-    <div className="max-w-md rounded-2xl bg-card p-8">
+    <div className="max-w-md rounded-xl bg-card p-8">
       <h1 className="mb-2 text-2xl font-extrabold">Something broke on this page</h1>
       <p className="mb-4">Your saved data has not been changed. Reloading usually fixes it.</p>
       <p className="mb-6 font-mono text-sm break-words text-soft">{error.message}</p>

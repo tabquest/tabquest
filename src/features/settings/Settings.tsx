@@ -11,10 +11,10 @@ import { clearPhoto, savePhoto } from './photo';
 const set = (edit: Partial<S>) => act((s) => ({ settings: { ...s.settings, ...edit } }));
 
 const SCENES: [Scene, string, string][] = [
-  ['auto', 'Auto', 'linear-gradient(120deg,#dfeae6 33%,#f3bfa8 33% 66%,#08262d 66%)'],
-  ['day', 'Day', '#dfeae6'],
-  ['dusk', 'Dusk', '#f3bfa8'],
-  ['night', 'Night', '#08262d'],
+  ['auto', 'Auto', 'linear-gradient(100deg,#cbdafb 33%,#96415f 33% 66%,#1d1645 66%)'],
+  ['day', 'Day', 'linear-gradient(#a9c4f7,#eae9fd 60%,#a79ee9 60% 78%,#2f2264 78%)'],
+  ['dusk', 'Dusk', 'linear-gradient(#54275f,#a04a62 60%,#4d2450 60% 78%,#26133b 78%)'],
+  ['night', 'Night', 'linear-gradient(#100c26,#57408f 60%,#291d57 60% 78%,#150f30 78%)'],
 ];
 
 /** Saves when you leave the field, so there is no Save button to forget. */
@@ -79,7 +79,7 @@ export const Settings = ({ onClose }: { onClose: () => void }) => {
         <Toggle label="12-hour clock" on={s.use12Hour} onChange={(use12Hour) => void set({ use12Hour })} />
         <Toggle label="Show seconds" on={s.showSeconds} onChange={(showSeconds) => void set({ showSeconds })} />
         <Toggle label="Year and day progress" on={s.showProgress} onChange={(showProgress) => void set({ showProgress })} />
-        <Toggle label="Real site icons" hint="Asks Google for each icon, so Google sees those site names." on={s.siteIcons} onChange={(siteIcons) => void set({ siteIcons })} />
+        <Toggle label="Icons for every site" hint="Popular sites have one already. This asks Google for the rest, so Google sees those site names." on={s.siteIcons} onChange={(siteIcons) => void set({ siteIcons })} />
         <div className="mt-2 grid gap-4">
           <Field label="Weather city" hint="Leave empty for no weather. Only the city name is sent.">
             {(id) => <SavedInput id={id} value={s.city} placeholder="Chennai" onSave={(city) => void set({ city })} />}

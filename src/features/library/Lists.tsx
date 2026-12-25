@@ -2,10 +2,10 @@ import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useDb } from '../../storage';
 import type { Task } from '../../storage/schema';
-import { Button, Dialog, Empty, Field, IconButton, Input, Select } from '../../ui/kit';
+import { Button, Dialog, Empty, Field, IconButton, Inline, Input, Select } from '../../ui/kit';
 import { act, removeWithUndo, say } from '../../ui/toast';
 import { useNow } from '../../ui/useNow';
-import { complete } from '../home/Side';
+import { complete } from '../home/actions';
 import { createQuest } from '../quests/model';
 import { Groups } from './Groups';
 import { addTask, deleteList, dueGroups, dueTime, editTask, hasClock } from './tasks';
@@ -59,7 +59,7 @@ export const Lists = ({ openId }: { openId: string }) => {
       <div>
         {canAdd && (
           <form className="mb-4 flex gap-2" onSubmit={(e) => (e.preventDefault(), add())}>
-            <Input aria-label="New task" placeholder="New task" value={text} onChange={(e) => setText(e.target.value)} />
+            <Inline label="New task" value={text} onChange={(e) => setText(e.target.value)} />
             <Button type="submit" look="main">
               Add
             </Button>
@@ -74,7 +74,7 @@ export const Lists = ({ openId }: { openId: string }) => {
         <ul>
           {shown.map((t) => (
             <li key={t.id} className="group flex min-h-11 items-center gap-3 rounded-lg px-3 hover:bg-well">
-              <input type="checkbox" aria-label={`Done: ${t.title}`} className="size-5 shrink-0 accent-accent" checked={t.doneAt !== null} onChange={() => void complete(t)} />
+              <input type="checkbox" aria-label={`Done: ${t.title}`} className="tick" checked={t.doneAt !== null} onChange={() => void complete(t)} />
               <button type="button" onClick={() => setEditing(t)} className={`min-w-0 flex-1 truncate py-2 text-left ${t.doneAt ? 'text-soft line-through' : ''}`} title={t.title}>
                 {t.title}
               </button>

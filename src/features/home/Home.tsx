@@ -1,68 +1,48 @@
-import { Library as LibraryIcon, PanelBottomClose, Plus, Settings as Gear } from 'lucide-react';
+import { Settings as Gear } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { askPermission, ext } from '../../platform/browser';
 import { useDb } from '../../storage';
-import { Button, Dialog, IconButton, Input } from '../../ui/kit';
+import { Button, Dialog, Field, Input } from '../../ui/kit';
 import { act, attempt, say, Toasts } from '../../ui/toast';
 import { useNow } from '../../ui/useNow';
 import { Library, type LibraryTab } from '../library/Library';
 import { activeQuests, createQuest } from '../quests/model';
+import { QuestEditor } from '../quests/QuestEditor';
 import { ParkForm } from '../quests/ParkForm';
 import { canSeeAllTabs, windowTabs, type OpenTab } from '../quests/tabs';
-import { loadPhoto } from '../settings/photo';
 import { applyScene } from '../settings/scene';
 import { Settings } from '../settings/Settings';
+import { Backdrop } from './Backdrop';
 import { Dock } from './Dock';
 import { Clock, Profile, Progress, Weather } from './Header';
 import { MovedNotice } from './Notices';
-import { QuestCard } from './QuestCard';
+import { QuestHero } from './QuestHero';
 import { SearchBox } from './SearchBox';
 import { OtherQuests, Reminders, Today } from './Side';
+import { Trail } from './Trail';
 
-type Panel = { is: 'library'; tab: LibraryTab; id: string } | { is: 'settings' } | { is: 'park'; tabs: OpenTab[] } | { is: 'explain' } | { is: 'new' };
-
-const Backdrop = () => {
-  const { photo } = useDb().settings;
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!photo) return setUrl(null);
-    let made: string | null = null;
-    let live = true;
-    loadPhoto()
-      .then((blob) => blob && live && setUrl((made = URL.createObjectURL(blob))))
-      .catch(() => {});
-    return () => {
-      live = false;
-      if (made) URL.revokeObjectURL(made);
-    };
-  }, [photo]);
-  return url ? (
-    <div aria-hidden className="fixed inset-0 -z-10 bg-cover bg-center" style={{ backgroundImage: `linear-gradient(color-mix(in srgb, var(--ground) 62%, transparent), color-mix(in srgb, var(--ground) 38%, transparent)), url(${url})` }} />
-  ) : (
-    <div aria-hidden className="contours fixed inset-0 -z-10" />
-  );
-};
+type Panel = { is: 'library'; tab: LibraryTab; id: string } | { is: 'settings' } | { is: 'park'; tabs: OpenTab[] } | { is: 'explain' } | { is: 'new' } | { is: 'edit' };
 
 /** The one question a new person is asked. The answer is their first quest. */
 const Start = ({ first }: { first: boolean }) => {
   const [title, setTitle] = useState('');
   const [step, setStep] = useState('');
   return (
-    <section className="rounded-2xl bg-card p-6 lg:p-8">
-      <h1 className="mb-2 text-3xl leading-tight font-extrabold text-balance lg:text-4xl">What are you in the middle of?</h1>
-      <p className="mb-5 max-w-[56ch] text-soft">
-        {first ? 'Name it and it becomes a quest. It will be waiting on every new tab, with its tabs and its next step, until you finish it.' : 'Nothing is open. Start the next one.'}
+    <section>
+      <h1 className="mb-2 text-4xl leading-[1.08] font-extrabold text-balance tall:text-5xl">What are you in the middle of?</h1>
+      <p className="mb-4 max-w-[52ch] text-lg leading-snug text-soft">
+        {first ? 'It becomes a quest: its tabs and next step wait on every new tab until you reach the flag.' : 'Nothing is open. Start the next one.'}
       </p>
       <form
-        className="grid max-w-xl gap-3"
+        className="grid max-w-2xl items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"
         onSubmit={(e) => {
           e.preventDefault();
           void act(createQuest({ title, step }));
         }}
       >
-        <Input aria-label="Quest" placeholder="Send the client proposal" value={title} onChange={(e) => setTitle(e.target.value)} required />
-        <Input aria-label="Next step" placeholder="Next step: add the pricing table" value={step} onChange={(e) => setStep(e.target.value)} />
-        <Button type="submit" look="main" className="justify-self-start">
+        <Field label="Quest">{(id) => <Input id={id} placeholder="Send the client proposal" value={title} onChange={(e) => setTitle(e.target.value)} required />}</Field>
+        <Field label="Next step">{(id) => <Input id={id} placeholder="Add the pricing table" value={step} onChange={(e) => setStep(e.target.value)} />}</Field>
+        <Button type="submit" look="main">
           Start quest
         </Button>
       </form>
@@ -77,7 +57,7 @@ export const Home = ({ problem }: { problem: Error | null }) => {
   const [panel, setPanel] = useState<Panel | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const taskRef = useRef<HTMLInputElement>(null);
-  const [current, ...others] = activeQuests(s);
+  const [current] = activeQuests(s);
   const openLibrary = (tab: LibraryTab, id = '') => setPanel({ is: 'library', tab, id });
   const close = () => setPanel(null);
 
@@ -108,45 +88,50 @@ export const Home = ({ problem }: { problem: Error | null }) => {
   const startPark = async () => (ext && (await canSeeAllTabs()) ? showTabs() : setPanel({ is: 'explain' }));
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-7xl flex-col gap-5 px-6 py-5 lg:px-10 lg:py-7">
+    <div className="flex min-h-screen flex-col">
       <Backdrop />
-      <header className="grid grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_minmax(0,34rem)_1fr]">
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-          <Clock />
-          <Weather />
-        </div>
-        <div className="order-last col-span-full lg:order-none lg:col-span-1">
-          <SearchBox inputRef={searchRef} onOpen={openLibrary} />
-        </div>
-        <div className="flex items-center justify-end gap-2">
-          <Button onClick={() => void attempt(startPark())}>
-            <PanelBottomClose size={18} /> Park tabs
-          </Button>
-          <IconButton label="Library" className="bg-card" onClick={() => openLibrary('bookmarks')}>
-            <LibraryIcon size={19} />
-          </IconButton>
-          <IconButton label="Settings" className="bg-card" onClick={() => setPanel({ is: 'settings' })}>
-            <Gear size={19} />
-          </IconButton>
-          {settings.showProfile && <Profile settings={settings} />}
-        </div>
-      </header>
-      {settings.showProgress && <Progress />}
-      <MovedNotice />
-      <Reminders />
-      <main className="grid flex-1 content-center items-start gap-5 md:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
-        {current ? <QuestCard key={current.id} quest={current} /> : <Start first={!Object.keys(s.quest).length} />}
-        <aside className="grid grid-cols-1 gap-3">
-          <OtherQuests onOpenQuests={() => openLibrary('quests')} />
-          {current && others.length < 2 && (
-            <Button look="quiet" className="justify-self-start" onClick={() => setPanel({ is: 'new' })}>
-              <Plus size={18} /> New quest
+      <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-4 px-6 pt-5 pb-11 lg:px-10 tall:gap-6 tall:pt-7">
+        <header className="grid grid-cols-[1fr_auto] items-start gap-x-6 gap-y-4 lg:grid-cols-[1fr_minmax(0,40rem)_1fr]">
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
+            <Clock />
+            <Weather />
+            {settings.showProgress && <Progress />}
+          </div>
+          <div className="order-last col-span-full lg:order-none lg:col-span-1 lg:pt-1">
+            <SearchBox inputRef={searchRef} onOpen={openLibrary} />
+          </div>
+          <div className="flex items-center justify-end gap-1 lg:pt-2">
+            <Button onClick={() => void attempt(startPark())}>
+              Park tabs
             </Button>
-          )}
+            {settings.showProfile && <Profile settings={settings} />}
+          </div>
+        </header>
+        <MovedNotice />
+        <Reminders />
+        <main className="grid flex-1 content-center items-start gap-x-12 gap-y-6 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className={Object.keys(s.quest).length ? 'md:col-span-2 lg:col-span-1' : 'md:col-span-2'}>{current ? <QuestHero key={current.id} quest={current} onEdit={() => setPanel({ is: 'edit' })} /> : <Start first={!Object.keys(s.quest).length} />}</div>
+          {Object.keys(s.quest).length > 0 && <OtherQuests onOpenQuests={() => openLibrary('quests')} onNew={() => setPanel({ is: 'new' })} />}
           <Today inputRef={taskRef} onOpenLists={() => openLibrary('lists')} />
-        </aside>
-      </main>
-      <Dock />
+        </main>
+      </div>
+      <Trail key={current?.id} quest={current} onMore={() => setPanel({ is: 'edit' })}>
+        <div className="mx-auto grid max-w-[1400px] grid-cols-[1fr_auto_1fr] items-end gap-4">
+          <button type="button" onClick={() => openLibrary('bookmarks')} className="flex min-h-11 items-center gap-2 -ml-3 justify-self-start rounded-lg px-3 font-semibold hover:bg-white/10">
+            Library
+          </button>
+          <Dock />
+          <div className="flex items-center gap-2 justify-self-end">
+            <span className="hidden items-center gap-2 font-bold lg:flex">
+              <img src="/images/icons/icon48.png" alt="" width={24} height={24} className="size-6 rounded" /> TabQuest
+            </span>
+            <button type="button" title="Settings" aria-label="Settings" onClick={() => setPanel({ is: 'settings' })} className="grid size-11 place-items-center rounded-lg hover:bg-white/10">
+              <Gear size={20} />
+            </button>
+          </div>
+        </div>
+      </Trail>
+      {panel?.is === 'edit' && current && <QuestEditor quest={current} onClose={close} />}
       {panel?.is === 'library' && <Library start={panel.tab} focusId={panel.id} onClose={close} />}
       {panel?.is === 'settings' && <Settings onClose={close} />}
       {panel?.is === 'new' && (

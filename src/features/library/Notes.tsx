@@ -3,7 +3,7 @@ import { lazy, Suspense, useState } from 'react';
 import { useDb } from '../../storage';
 import { stamp } from '../../storage/db';
 import type { Note, NoteKind } from '../../storage/schema';
-import { Button, Dialog, Empty, Field, IconButton, Input, Select, TextArea } from '../../ui/kit';
+import { Button, Dialog, Empty, Field, IconButton, Inline, Input, Select, TextArea } from '../../ui/kit';
 import { act, removeWithUndo, say } from '../../ui/toast';
 
 // Only loaded when someone opens a markdown note.
@@ -20,7 +20,7 @@ export const Notes = ({ openId }: { openId: string }) => {
   return (
     <>
       <div className="mb-4 flex gap-2">
-        <Input aria-label="Filter notes" placeholder="Filter notes" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <Inline label="Filter" placeholder="Title, text or tag" value={filter} onChange={(e) => setFilter(e.target.value)} />
         <Button look="main" className="shrink-0" onClick={() => setOpen('new')}>
           New note
         </Button>
