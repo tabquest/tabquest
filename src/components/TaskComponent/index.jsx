@@ -1,40 +1,24 @@
-import React, { useState, useEffect, forwardRef } from 'react';
+import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Edit2, Trash2, Paperclip, CalendarDays, ArchiveRestore } from 'lucide-react';
-import { loadFromLocalStorage, saveToLocalStorage } from '../../utils/storage';
-
+import { isInFolder } from '../../utils/taskFolders';
 
 import {
-    setFolders,
-    setTasks,
     addFolder,
     updateFolder,
     deleteFolder,
     addTask,
     updateTask,
+    toggleTask,
     deleteTask,
+    clearArchive,
 } from '../../utils/redux/taskSlice';
 
 import PopupModal from './PopupModal';
 import DeleteConfirmModal from './DeleteConfirmModal';
 import SimpleTaskModal from './SimpleTaskModal';
 import TaskItem from './TaskItem';
-
-const DEFAULT_FOLDERS = [
-    {
-        id: 'today',
-        title: 'Today',
-        isDefault: true,
-        count: 0
-    },
-    {
-        id: 'archive',
-        title: 'Archive',
-        isDefault: true,
-        count: 0
-    }
-];
 
 const TaskComponent = () => {
     const dispatch = useDispatch();
@@ -57,45 +41,6 @@ const TaskComponent = () => {
     });
     const [searchQuery, setSearchQuery] = useState('');
 
-    // Load initial data
-    useEffect(() => {
-        const { folders: savedFolders, tasks: savedTasks } = loadFromLocalStorage();
-        const foldersWithDefaults = [...DEFAULT_FOLDERS, ...savedFolders.filter(f =>
-            !DEFAULT_FOLDERS.some(df => df.id === f.id)
-        )];
-
-        // Update folder counts
-        const updatedFolders = foldersWithDefaults.map(folder => ({
-            ...folder,
-            count: savedTasks.filter(task =>
-                folder.id === 'today'
-                    ? task.reminderDateTime && isToday(new Date(task.reminderDateTime)) && !task.completed
-                    : folder.id === 'archive'
-                        ? task.completed
-                        : task.folder === folder.id && !task.completed
-            ).length
-        }));
-
-        dispatch(setFolders(updatedFolders));
-        dispatch(setTasks(savedTasks));
-    }, [dispatch]);
-
-    // Save data on changes
-    useEffect(() => {
-        const nonDefaultFolders = folders.filter(f => !f.isDefault);
-        saveToLocalStorage(nonDefaultFolders, tasks);
-    }, [folders, tasks]);
-
-
-
-    const isToday = (date) => {
-        const today = new Date();
-        return date &&
-            date.getDate() === today.getDate() &&
-            date.getMonth() === today.getMonth() &&
-            date.getFullYear() === today.getFullYear();
-    };
-
     const handleAddFolder = (values) => {
         if (values.title && values.title.trim()) {
             dispatch(addFolder({
@@ -106,20 +51,6 @@ const TaskComponent = () => {
             }));
             setShowFolderPopup(false);
         }
-    };
-
-    //  helper function
-    const calculateFolderCounts = (folders, tasks) => {
-        return folders.map(folder => ({
-            ...folder,
-            count: tasks.filter(task =>
-                folder.id === 'today'
-                    ? task.reminderDateTime && isToday(new Date(task.reminderDateTime)) && !task.completed
-                    : folder.id === 'archive'
-                        ? task.completed
-                        : task.folder === folder.id && !task.completed
-            ).length
-        }));
     };
 
     const handleAddTask = (task) => {
@@ -136,38 +67,12 @@ const TaskComponent = () => {
             };
             dispatch(addTask(newTask));
 
-            const updatedFolders = calculateFolderCounts(folders, [...tasks, newTask]);
-            dispatch(setFolders(updatedFolders));
-
             setShowTaskPopup(false);
         }
     };
 
     const handleCompleteTask = (task) => {
-        const updates = {
-            completed: !task.completed,
-            completedDate: !task.completed ? Date.now() : null,
-        };
-
-        if (!task.completed) {
-            updates.previousFolder = task.folder;
-            updates.folder = 'archive';
-        } else {
-            updates.folder = task.previousFolder || task.originalFolder;
-            updates.previousFolder = null;
-        }
-
-        dispatch(updateTask({
-            id: task.id,
-            updates
-        }));
-
-        // Update folder counts after completing task
-        const updatedTasks = tasks.map(t =>
-            t.id === task.id ? { ...t, ...updates } : t
-        );
-        const updatedFolders = calculateFolderCounts(folders, updatedTasks);
-        dispatch(setFolders(updatedFolders));
+        dispatch(toggleTask(task.id));
     };
 
     const handleEditTask = (taskId, updates) => {
@@ -178,13 +83,6 @@ const TaskComponent = () => {
                 lastModified: Date.now()
             }
         }));
-
-        // Update folder counts if the task's folder changed
-        const updatedTasks = tasks.map(t =>
-            t.id === taskId ? { ...t, ...updates } : t
-        );
-        const updatedFolders = calculateFolderCounts(folders, updatedTasks);
-        dispatch(setFolders(updatedFolders));
 
         setEditingTask(null);
     };
@@ -198,60 +96,22 @@ const TaskComponent = () => {
     };
 
 
-    const handleDeleteTask = (taskId) => {
-        dispatch(deleteTask(taskId));
-
-        // Update folder counts after deleting task
-        const updatedTasks = tasks.filter(t => t.id !== taskId);
-        const updatedFolders = calculateFolderCounts(folders, updatedTasks);
-        dispatch(setFolders(updatedFolders));
-    };
-
     const handleDeleteConfirm = () => {
         if (showDeleteConfirm) {
             const { type, id } = showDeleteConfirm;
             if (type === 'folder') {
-                const folderTasks = tasks.filter(t => t.folder === id);
-
-                // First update tasks
-                folderTasks.forEach(task => {
-                    dispatch(updateTask({
-                        id: task.id,
-                        updates: {
-                            folder: 'archive',
-                            previousFolder: task.folder
-                        }
-                    }));
-                });
-
-                // Then delete folder
                 dispatch(deleteFolder(id));
-
-                // Update counts
-                const updatedTasks = tasks.map(t =>
-                    t.folder === id ? { ...t, folder: 'archive', previousFolder: id } : t
-                );
-                const updatedFolders = calculateFolderCounts(
-                    folders.filter(f => f.id !== id),
-                    updatedTasks
-                );
-                dispatch(setFolders(updatedFolders));
+                if (selectedFolder === id) setSelectedFolder('today');
             } else if (type === 'task') {
-                handleDeleteTask(id);
+                dispatch(deleteTask(id));
+            } else if (type === 'archive') {
+                dispatch(clearArchive());
             }
             setShowDeleteConfirm(null);
         }
     };
 
-    const filteredTasks = tasks.filter(task => {
-        const matchesFolder = selectedFolder === 'today'
-            ? task.reminderDateTime && isToday(new Date(task.reminderDateTime)) && !task.completed
-            : selectedFolder === 'archive'
-                ? task.completed
-                : task.folder === selectedFolder && !task.completed;
-
-        return matchesFolder;
-    }).sort((a, b) => {
+    const filteredTasks = tasks.filter(task => isInFolder(task, selectedFolder, folders)).sort((a, b) => {
         if (a.completed !== b.completed) return a.completed ? 1 : -1;
         if (a.reminderDateTime && b.reminderDateTime) return new Date(a.reminderDateTime) - new Date(b.reminderDateTime);
         return b.dateAdded - a.dateAdded;
@@ -305,7 +165,7 @@ const TaskComponent = () => {
                                     {/* <Paperclip size={16}/> */}
                                     <span>{folder.title.length > 11 ? `${folder.title.slice(0, 11)}..` : folder.title}</span>
                                     <span className="text-sm tq-text-muted">
-                                        ({folder.count})
+                                        ({tasks.filter(task => isInFolder(task, folder.id, folders)).length})
                                     </span>
                                 </div>
                                 {!folder.isDefault && (
@@ -363,12 +223,7 @@ const TaskComponent = () => {
                         <motion.button
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
-                            onClick={() => {
-                                const nonArchivedTasks = tasks.filter(t => !t.completed);
-                                dispatch(setTasks(nonArchivedTasks));
-                                const updatedFolders = calculateFolderCounts(folders, nonArchivedTasks);
-                                dispatch(setFolders(updatedFolders));
-                            }}
+                            onClick={() => setShowDeleteConfirm({ type: 'archive' })}
                             className="px-3 py-2 tq-danger-bg rounded-lg text-white hover:opacity-80 flex items-center gap-2 cursor-pointer"
                             title="Permanently clear all archived tasks"
                         >
@@ -437,7 +292,11 @@ const TaskComponent = () => {
                             setEditingTask(null);
                         }}
                         onSubmit={editingTask
-                            ? values => handleEditTask(editingTask.id, { ...values, reminderSent: false })
+                            ? values => handleEditTask(editingTask.id, {
+                                ...values,
+                                // A new time rings again, a new title does not.
+                                reminderSent: editingTask.reminderSent && values.reminderDateTime === editingTask.reminderDateTime
+                            })
                             : handleAddTask
                         }
                         initialValues={editingTask || {}}

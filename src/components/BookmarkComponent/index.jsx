@@ -14,6 +14,7 @@ import {
   deleteFolder
 } from '../../utils/redux/bookmarkSlice';
 import { loadFromLocalStorage } from '../../utils/loadFromLocalStorage';
+import { escapeRegExp } from '../../utils/regex';
 import PopupModal from './PopupModal';
 import DeleteConfirmModal from './DeleteConfirmModal';
 
@@ -180,7 +181,7 @@ const BookmarkComponent = () => {
 
   const highlightText = (text, query) => {
     if (!query) return text;
-    const parts = text.split(new RegExp(`(${query})`, 'gi'));
+    const parts = text.split(new RegExp(`(${escapeRegExp(query)})`, 'gi'));
     return parts.map((part, i) =>
       part.toLowerCase() === query.toLowerCase()
         ? <span key={i} className="tq-warning-bg transition-colors duration-200">{part}</span>

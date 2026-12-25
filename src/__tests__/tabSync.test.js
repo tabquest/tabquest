@@ -1,0 +1,93 @@
+// Each openTab() is a separate copy of the app, like a second browser tab.
+const openTab = () => {
+  let tab;
+  jest.isolateModules(() => {
+    tab = {
+      ...require('../utils/redux/store'),
+      tasks: require('../utils/redux/taskSlice'),
+      notes: require('../utils/redux/notesSlice'),
+      bookmarks: require('../utils/redux/bookmarkSlice'),
+      settings: require('../utils/redux/settingsSlice'),
+    };
+  });
+  return tab;
+};
+const saved = (key) => JSON.parse(localStorage.getItem(key));
+const ids = (items) => items.map(i => i.id).sort();
+const task = (id, extra) => ({ id, title: id, folder: 'today', originalFolder: 'today', completed: false, reminderDateTime: '2030-01-01T10:00', ...extra });
+const note = (id) => ({ id, heading: id, content: '', tags: [], starred: false, type: 'note' });
+const bookmark = (id) => ({ id, title: id, url: `https://${id}.example`, tags: [], folder: null, starred: false });
+
+beforeEach(() => localStorage.clear());
+
+test('changes made in two open tabs are all kept', () => {
+  localStorage.setItem('bookmarkManager', JSON.stringify({ folders: [], bookmarks: [bookmark('x'), bookmark('y')] }));
+  const [a, b] = [openTab(), openTab()];
+  a.store.dispatch(a.tasks.addTask(task('1')));
+  b.store.dispatch(b.tasks.addTask(task('2')));
+  a.store.dispatch(a.tasks.addFolder({ id: 'L', title: 'List', count: 0, isDefault: false }));
+  b.store.dispatch(b.tasks.addTask(task('3')));
+  expect(ids(saved('tasks'))).toEqual(['1', '2', '3']);
+  expect(ids(saved('taskFolders'))).toEqual(['L']);
+
+  a.store.dispatch(a.notes.addNote(note('n1')));
+  b.store.dispatch(b.notes.addNote(note('n2')));
+  expect(ids(saved('notesManager'))).toEqual(['n1', 'n2']);
+
+  a.store.dispatch(a.bookmarks.deleteBookmark('x'));
+  b.store.dispatch(b.bookmarks.deleteBookmark('y'));
+  expect(saved('bookmarkManager').bookmarks).toEqual([]);
+
+  a.store.dispatch(a.settings.updateUserInfo({ userName: 'Ann', userRole: 'dev', userPortfolioUrl: '' }));
+  b.store.dispatch(b.settings.updateTheme('light'));
+  expect(saved('settings').userName).toBe('Ann');
+});
+
+test('another tab shows a change without a reload', () => {
+  const [a, b] = [openTab(), openTab()];
+  a.store.dispatch(a.tasks.addTask(task('1')));
+  window.dispatchEvent(new Event('storage'));
+  expect(ids(b.store.getState().tasks.tasks)).toEqual(['1']);
+});
+
+test('a note deleted in one tab while edited in the other keeps the edit', () => {
+  localStorage.setItem('notesManager', JSON.stringify([note('n')]));
+  const [a, b] = [openTab(), openTab()];
+  a.store.dispatch(a.notes.deleteNote('n'));
+  b.store.dispatch(b.notes.updateNote({ ...note('n'), content: 'long text' }));
+  expect(saved('notesManager')).toEqual([{ ...note('n'), content: 'long text' }]);
+});
+
+test('opening the app changes no saved task, note or bookmark', () => {
+  const data = {
+    tasks: [task('1', { folder: 'gone' })],
+    taskFolders: [{ id: 'L', title: 'List', count: 4, isDefault: false }],
+    notesManager: [note('n')],
+    bookmarkManager: { folders: [], bookmarks: [bookmark('x')] },
+  };
+  for (const [key, value] of Object.entries(data)) localStorage.setItem(key, JSON.stringify(value));
+  openTab();
+  for (const [key, value] of Object.entries(data)) expect(saved(key)).toEqual(value);
+});
+
+test('a finished task goes back to its list, or to Today when the list is gone', () => {
+  localStorage.setItem('taskFolders', JSON.stringify([{ id: 'L', title: 'List', count: 0, isDefault: false }]));
+  localStorage.setItem('tasks', JSON.stringify([task('1', { folder: 'L', originalFolder: 'L' })]));
+  const { store, tasks } = openTab();
+  const folder = () => store.getState().tasks.tasks[0].folder;
+  store.dispatch(tasks.toggleTask('1'));
+  expect(folder()).toBe('archive');
+  store.dispatch(tasks.toggleTask('1'));
+  expect(folder()).toBe('L');
+  store.dispatch(tasks.toggleTask('1'));
+  store.dispatch(tasks.deleteFolder('L'));
+  store.dispatch(tasks.toggleTask('1'));
+  expect(folder()).toBe('today');
+});
+
+test('clearing Archive keeps every task that is not shown there', () => {
+  localStorage.setItem('tasks', JSON.stringify([task('open'), task('done', { completed: true, folder: 'archive' }), task('lost', { folder: 'gone' })]));
+  const { store, tasks } = openTab();
+  store.dispatch(tasks.clearArchive());
+  expect(ids(saved('tasks'))).toEqual(['open']);
+});

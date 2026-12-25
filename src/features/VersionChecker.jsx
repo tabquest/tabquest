@@ -17,7 +17,7 @@ const VersionChecker = () => {
             // First-time user - store current version and show simple notification
             localStorage.setItem('version_info', APP_VERSION);
             // setNotificationContent(`Current version: ${APP_VERSION}`);
-            setNotificationContent(VERSION_NOTES[APP_VERSION]);
+            setNotificationContent(VERSION_NOTES[APP_VERSION] || `You are on version ${APP_VERSION}`);
             setShowNotification(true);
         } else {
             // Check if version has changed

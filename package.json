@@ -12,9 +12,7 @@
     "build:chrome": "node chooseMode.js build chrome",
     "build:edge": "node chooseMode.js build edge",
     "build:firefox": "node chooseMode.js build firefox",
-    "test": "node test",
-    "test:chrome": "node test",
-    "test:firefox": "node test",
+    "test": "jest",
     "prepare": "husky"
   },
   "dependencies": {

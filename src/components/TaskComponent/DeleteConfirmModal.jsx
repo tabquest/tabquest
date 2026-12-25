@@ -21,14 +21,16 @@ const DeleteConfirmModal = ({ type, onConfirm, onCancel }) => {
                         <AlertTriangle className="text-white" size={24} />
                     </div>
                     <h2 className="text-xl font-semibold tq-text-primary">
-                        Delete {type === 'folder' ? 'List' : 'Task'}
+                        {{ folder: 'Delete List', task: 'Delete Task', archive: 'Clear Archive' }[type]}
                     </h2>
                 </div>
 
                 <p className="tq-text-secondary mb-6">
-                    {type === 'folder'
-                        ? 'Are you sure you want to delete this list? All tasks in this list will be moved to archive.'
-                        : 'Are you sure you want to delete this task?'}
+                    {{
+                        folder: 'Are you sure you want to delete this list? All tasks in this list will be moved to archive.',
+                        task: 'Are you sure you want to delete this task?',
+                        archive: 'Are you sure you want to delete every task in Archive? This includes unfinished tasks from deleted lists.'
+                    }[type]}
                 </p>
 
                 <div className="flex gap-3 justify-end">

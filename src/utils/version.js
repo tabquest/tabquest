@@ -1,6 +1,9 @@
-export const APP_VERSION = "1.5.0";
+import { version } from "../../package.json";
+
+export const APP_VERSION = version;
 
 export const VERSION_NOTES = {
+  "1.6.1": "Hidden tasks are back: look in Today and Archive. Reminders ring on time, and two open tabs no longer erase each other's changes.",
   "1.5.0": "Bug Fixes: New TabQuest Landing Page Launched!",
   "1.4.0": "New Apple Liquid Glass UI",
   "1.3.0": "TabQuest is open source now! Optimized weather disaply and fixed bugs.",
