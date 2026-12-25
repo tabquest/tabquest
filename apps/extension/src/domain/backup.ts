@@ -3,6 +3,7 @@ import { isObject } from '@/storage/guards';
 import { recordKey } from '@/storage/recordKeys';
 import { type Quest, RECORD_KINDS, type RecordKind, type RecordMap } from '@/storage/records';
 import { parseRecord, parseSettings } from '@/storage/validation';
+import { isUntouchedStarter } from './favouriteSites';
 import { activeQuests, MAX_ACTIVE_QUESTS } from './quests';
 
 export interface Backup {
@@ -83,7 +84,16 @@ const recordsToRestore = <K extends RecordKind>(
   return { records, unreadable };
 };
 
-/** Adds what is missing and keeps whichever copy of an item is newer. Never removes anything. */
+/** Starter favourites nobody touched make way for the favourites in the backup. */
+const replacedStarters = (state: AppState, rows: unknown): string[] => {
+  if (!Array.isArray(rows)) return [];
+  const restoredIds = new Set(rows.map((row) => isObject(row) && row.id));
+  return Object.values(state.dock)
+    .filter((site) => isUntouchedStarter(site) && !restoredIds.has(site.id))
+    .map((site) => site.id);
+};
+
+/** Adds what is missing and keeps whichever copy of an item is newer. Never removes what a person made. */
 export const restoreBackup = async (db: Database, backup: Backup): Promise<RestoreResult> => {
   let result: RestoreResult = { added: 0, unreadable: 0 };
   await db.update((state) => {
@@ -101,7 +111,8 @@ export const restoreBackup = async (db: Database, backup: Backup): Promise<Resto
       result.unreadable += unreadable;
     }
     put.quest = limitActiveQuests(state, put.quest ?? []);
-    const change: Change = { put, keepTimes: true };
+    const remove = { dock: replacedStarters(state, backup.records.dock) };
+    const change: Change = { put, remove, keepTimes: true };
     if (backup.settings) change.settings = { ...parseSettings(backup.settings), photo: state.settings.photo };
     return change;
   });
