@@ -24,6 +24,10 @@ To start the development server (runs as a normal web page, without the browser'
   pnpm dev
 ```
 
+This is a pnpm workspace: the extension is in `apps/extension`, the design system in `packages/ui` (`pnpm dev:ui` shows it). `apps/api` and `apps/landing` are placeholders for now.
+
+To point the extension at other addresses, copy `apps/extension/.env` to `apps/extension/.env.local` and edit that.
+
 ## Build
 
 ```bash
@@ -38,26 +42,27 @@ Then load `dist/` as an unpacked extension.
   pnpm format         # fixes what can be fixed
   pnpm build:chrome && pnpm e2e   # real browser: updates a 1.x install, then a fresh one
 ```
-`pnpm e2e` needs a browser once: `pnpm exec playwright install chromium`.
+`pnpm e2e` needs a browser once: `pnpm --filter @tabquest/extension exec playwright install chromium`.
 
 ## Features
 
 - **Quests**: a goal with its tabs, steps and notes. Save open tabs into it from the page, the toolbar, right-click or `Alt+Q`, and bring them back in one click.
+- **Day and year in progress**, and your week at a glance.
 - **Search**: the web, your quests, bookmarks, notes and tasks from one box. Type `tq` in the address bar to jump to a quest.
 - **Library**: bookmarks, notes (plain, markdown, code) and task lists with reminders. Type `Call mum tomorrow 5pm` and the date is set.
-- **Scenes**: day, dusk and night, following the clock, in your own colour or over your own photo.
+- **Light**: day, dusk and night, following the clock, in your own colour or over your own photo.
 - **Focus timer**, favourite sites, and weather if you set a city.
 - **Your data is yours**: stored in your browser only, with one-click backup and restore.
 
 ## Tech Stack
 
-React, TypeScript, Tailwind CSS, Vite, Vitest, Playwright and Biome. See [AGENT.md](AGENT.md) for how it fits together.
+React, TypeScript, Tailwind CSS, shadcn/ui, Vite, Vitest, Playwright and Biome. See [AGENT.md](AGENT.md) for how it fits together and [DESIGN.md](DESIGN.md) for how it should look.
 
 ## External services
 
 Nothing is contacted on a new install. Two features do, only when turned on:
 - **Weather**: sends the city name to a small open source [Val Town](https://www.val.town/x/TabQuest/weatherAPI) endpoint.
-- **Real site icons**: asks Google's favicon service for each site's icon. This stays on for people updating from 1.x, who already had it. It is never used for tabs saved in a quest.
+- **Icons for every site**: asks Google's favicon service for each site's icon. This stays on for people updating from 1.x, who already had it. It is never used for tabs saved in a quest.
 
 ## Contributing
 

@@ -27,7 +27,7 @@ We welcome contributions from the open-source community! Whether you want to fix
 
 ### Making Changes
 1. **Create a new branch** for your feature or bugfix: `git checkout -b feature-name`
-2. **Make your changes.** [AGENT.md](AGENT.md) explains where code goes and the rules for data and naming.
+2. **Make your changes.** [AGENT.md](AGENT.md) explains where code goes and the rules for data and naming. [DESIGN.md](DESIGN.md) explains the look.
 3. **Check them** with `pnpm check`, and `pnpm build:chrome && pnpm e2e` if you changed how something works. `pnpm format` fixes formatting for you.
 4. **Commit** with a [Conventional Commits](https://www.conventionalcommits.org) message, such as `fix: keep the list open`. Hooks check the message, the format and the lint rules.
 5. **Push to your fork** and submit a **Pull Request** to the `main` branch.
