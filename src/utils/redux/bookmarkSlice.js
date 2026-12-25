@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { loadFromLocalStorage } from "../loadFromLocalStorage";
 
 const STORAGE_KEY = 'bookmarkManager';
 
@@ -24,6 +25,9 @@ const bookmarkSlice = createSlice({
     name: "bookmarks",
     initialState,
     reducers: {
+        reload(state) {
+            Object.assign(state, loadFromLocalStorage());
+        },
         // Your existing reducers stay the same
         setFolders(state, action) {
             state.folders = action.payload;

@@ -37,7 +37,7 @@ export const loadFromLocalStorage = () => {
 
     // Always ensure favorites folder exists and is first
     folders = folders.filter(f => f.id !== FAVORITES_FOLDER.id);
-    folders.unshift(FAVORITES_FOLDER);
+    folders.unshift({ ...FAVORITES_FOLDER });
 
     // Update folder counts based on actual bookmarks
     folders.forEach(folder => {

@@ -30,6 +30,9 @@ const notesSlice = createSlice({
     filter: 'all'
   },
   reducers: {
+    reload: (state) => {
+      state.items = loadFromStorage();
+    },
     setNotes: (state, action) => {
       state.items = action.payload;
       saveToStorage(action.payload);
@@ -39,11 +42,14 @@ const notesSlice = createSlice({
       saveToStorage(state.items);
     },
     updateNote: (state, action) => {
-      const index = state.items.findIndex(note => note.id === action.payload.id);
-      if (index !== -1) {
-        state.items[index] = action.payload;
-        saveToStorage(state.items);
+      const note = state.items.find(note => note.id === action.payload.id);
+      if (note) {
+        Object.assign(note, action.payload);
+      } else {
+        // Deleted in another tab while it was being edited here: keep the text.
+        state.items.push({ ...state.selectedNote, ...action.payload });
       }
+      saveToStorage(state.items);
     },
     deleteNote: (state, action) => {
       state.items = state.items.filter(note => note.id !== action.payload);

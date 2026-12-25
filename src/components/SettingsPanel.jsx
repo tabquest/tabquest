@@ -18,6 +18,7 @@ import {
 import { FEEDBACK_PROMPT_INTERVAL, initialState } from '../utils/constants';
 import useExtensionVersion from '../utils/hooks/useExtensionVersion';
 
+import { rebaseDraft } from '../utils/rebaseDraft';
 import { APP_VERSION } from '../utils/version';
 import { FeedbackForm } from '../features';
 import TabQuestLogo from '../images/TabQuest.png';
@@ -61,9 +62,12 @@ const SettingsPanel = () => {
         setIsFeedbackPopup(true);
     };
 
-    // Reset form state when settings change
+    // Take in changed settings, but keep what is being typed here
+    const lastSettings = useRef(settings);
     useEffect(() => {
-        setFormState(settings);
+        const before = lastSettings.current;
+        lastSettings.current = settings;
+        setFormState(draft => isOpen ? rebaseDraft(draft, before, settings) : settings);
     }, [settings]);
 
     // Handle error display and timeout

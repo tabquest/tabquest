@@ -10,6 +10,7 @@ import {
     setSelectedNote,
     setFilter
 } from '../../utils/redux/notesSlice';
+import { escapeRegExp } from '../../utils/regex';
 import ValidationModal from './ValidationModal';
 import DeleteConfirmModal from './DeleteConfirmModal';
 import PopupModal from './PopupModal';
@@ -47,7 +48,7 @@ const NotesComponent = () => {
 
     const Highlight = ({ text, searchQuery }) => {
         if (!searchQuery.trim()) return text;
-        const parts = text.split(new RegExp(`(${searchQuery})`, 'gi'));
+        const parts = text.split(new RegExp(`(${escapeRegExp(searchQuery)})`, 'gi'));
         return (
             <>
                 {parts.map((part, index) =>
@@ -226,8 +227,9 @@ const NotesComponent = () => {
 
         if (!selectedNote) return;
 
+        // Only what was edited: another tab may have changed the rest.
         const updatedNote = {
-            ...selectedNote,
+            id: selectedNote.id,
             heading: formData.heading,
             content: formData.content,
             tags,

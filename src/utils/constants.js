@@ -5,8 +5,8 @@ export const OPENWEATHER_API_URL = "https://tabquest.val.run/weather?city=";
 
 export const FEEDBACK_FORM_API = "https://script.google.com/macros/s/AKfycbxMdCc6s4Ggnx4i1iNq_kVI_4XznCVAlahBC5nS-bSjB99XRoxfElx17aPdFyLAHbsl/exec";
 
-// Toggle for Christmas Features (Snow, Banner, Santa)
-export const CHRISTMAS_MODE = true;
+// Christmas Features (Snow, Banner, Santa): on in December, off by itself after that
+export const CHRISTMAS_MODE = new Date().getMonth() === 11;
 
 // Show roughly twice a week (every 2.5 days = 216000000ms)
 export const FEEDBACK_PROMPT_INTERVAL = 2.5 * 24 * 60 * 60 * 1000;

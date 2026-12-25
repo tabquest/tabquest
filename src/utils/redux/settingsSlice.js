@@ -50,22 +50,21 @@ const defaultSettings = {
     ],
 };
 
-// Initial state — resolve any legacy theme alias on load
-const storedSettings = loadFromLocalStorage();
-const initialState = {
-    ...defaultSettings,
-    ...(storedSettings || {}),
+// Load the saved settings and resolve any legacy theme alias
+const load = () => {
+    const settings = { ...defaultSettings, ...(loadFromLocalStorage() || {}) };
+    // Use the centralized resolver from themes.js
+    if (settings.theme) {
+        settings.theme = resolveThemeKey(settings.theme);
+    }
+    return settings;
 };
-
-// Use the centralized resolver from themes.js
-if (initialState.theme) {
-    initialState.theme = resolveThemeKey(initialState.theme);
-}
 
 const settingsSlice = createSlice({
     name: "settings",
-    initialState,
+    initialState: load,
     reducers: {
+        reload: () => load(),
         updateUserInfo: (state, action) => {
             const { userName, userRole, userPortfolioUrl } = action.payload;
             state.userName = userName;

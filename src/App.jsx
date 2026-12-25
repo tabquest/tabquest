@@ -14,36 +14,36 @@ import { Provider, useSelector, useDispatch } from 'react-redux';
 import { store } from './utils/redux/store';
 import { motion } from 'framer-motion';
 import ChromeSearchBar from './components/ChromeSearchBar';
-import { checkDueReminders } from './services/reminderService';
-import { setTasks } from './utils/redux/taskSlice';
+import { checkDueReminders, describeReminders } from './services/reminderService';
+import { markReminded } from './utils/redux/taskSlice';
 import ChristmasSnowfall from './components/ChristmasSnowfall';
 import { CHRISTMAS_MODE } from './utils/constants';
 import ThemeProvider from './utils/ThemeProvider';
 
 const AppContent = () => {
   const dispatch = useDispatch();
-  const { tasks } = useSelector(state => state.tasks);
+  const { tasks, folders } = useSelector(state => state.tasks);
   const [notification, setNotification] = useState(null);
   const [isSearchActive, setIsSearchActive] = useState(false);
 
   useEffect(() => {
-    const dueReminders = checkDueReminders(tasks);
-    if (dueReminders.length > 0) {
-      const task = dueReminders[0];
+    const ring = () => {
+      const due = checkDueReminders({ tasks, folders });
+      if (due.length === 0) return;
       setNotification({
         title: `Task Reminder!`,
-        body: task.title
+        body: describeReminders(due)
       });
 
       const audio = new Audio('/notification.mp3');
       audio.play().catch(() => { });
 
-      const updatedTasks = tasks.map(t =>
-        t.id === task.id ? { ...t, reminderSent: true } : t
-      );
-      dispatch(setTasks(updatedTasks));
-    }
-  }, [tasks, dispatch]);
+      dispatch(markReminded(due.map(task => task.id)));
+    };
+    ring();
+    const timer = setInterval(ring, 10_000);
+    return () => clearInterval(timer);
+  }, [tasks, folders, dispatch]);
 
   const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   if (isMobile) {

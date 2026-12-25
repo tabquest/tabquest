@@ -79,16 +79,18 @@ Example of the "Premium" look:
 ```
 
 ## 🧩 Architectural Patterns & Quirks
-To avoid confusing the AI, follow these three distinct patterns found in the wild:
+To avoid confusing the AI, follow these patterns found in the wild:
 
 1.  **Redux-Driven Persistence (Bookmarks, Settings)**:
     - Reducers in the slice (e.g., `src/utils/redux/bookmarkSlice.js`) manually call a helper like `saveToStorage(state)` on every modification.
 2.  **Stateless Redux Hydration (Notes)**:
     - The slice (e.g., `src/utils/redux/notesSlice.js`) calls `loadFromStorage()` directly within the `initialState` definition.
-3.  **Component-Driven Persistence (Tasks)**:
-    - The feature component (e.g., `src/components/TaskComponent/index.jsx`) uses a `useEffect` hook with `[folders, tasks]` as dependencies to trigger `saveToLocalStorage` whenever the Redux state changes.
+    - Tasks (`taskSlice.js`) work the same way. They load at start so reminders work without opening the Tasks panel.
+3.  **Several Open Tabs**:
+    - `src/utils/redux/tabSync.js` re-reads localStorage before every change and when another tab saves. A new saved slice needs its keys listed there and a `reload` reducer.
+    - Pass ids and changes to reducers, never a whole list a component read earlier.
 
-**Agent Instruction**: Before modifying a feature, identify which of these 3 patterns it uses. Do not mix patterns within the same feature.
+**Agent Instruction**: Before modifying a feature, identify which of these patterns it uses. Do not mix patterns within the same feature.
 
 ### 🔑 Storage Keys
 - `bookmarkManager`: Key for Bookmarks.
