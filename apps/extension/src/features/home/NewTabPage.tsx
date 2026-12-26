@@ -144,7 +144,11 @@ export const NewTabPage = ({ migrationProblem }: { migrationProblem: Error | nul
         inert={tour !== null}
         className="mx-auto flex min-h-screen w-full max-w-[77rem] flex-col gap-3 px-4 py-3 sm:px-6 lg:px-10 tall:gap-5 tall:py-6"
       >
-        <PageHeader onSaveTabs={saveTabs} onShowNews={() => startTour(newStops(meta))}>
+        <PageHeader
+          onSaveTabs={saveTabs}
+          onShowNews={() => startTour(newStops(meta))}
+          onSetCity={() => setPanel({ kind: 'settings' })}
+        >
           <SearchBox inputRef={searchRef} onOpenLibrary={openLibrary} />
         </PageHeader>
         <Reminders />

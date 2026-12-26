@@ -62,7 +62,7 @@ describe('migrateV1', () => {
     const area = memoryArea();
     expect(await migrateV1(area, frozenV1({}), makeLock(), NOW)).toMatchObject({ fromV1: false, seen: true });
     const state = await new Database(area, makeLock()).load();
-    expect(state.settings).toMatchObject({ city: 'Chennai', look: { palette: 'violet', photoBlur: 2 } });
+    expect(state.settings).toMatchObject({ city: '', look: { palette: 'violet', photoBlur: 2 } });
     expect(Object.keys(state.dock)).toHaveLength(5);
     expect(area.items[V1_RAW_KEY]).toBeUndefined();
     await area.remove(Object.keys(area.items).filter((key) => key.startsWith('dock:')));

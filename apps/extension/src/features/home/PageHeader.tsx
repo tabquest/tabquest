@@ -12,12 +12,13 @@ import { Weather } from './Weather';
 export interface PageHeaderProps {
   onSaveTabs: () => void;
   onShowNews: () => void;
+  onSetCity: () => void;
   /** The search box. */
   children: ReactNode;
 }
 
 /** Clock, search and buttons in one row, or one under the other when the layout is centred. */
-export const PageHeader = ({ onSaveTabs, onShowNews, children }: PageHeaderProps) => {
+export const PageHeader = ({ onSaveTabs, onShowNews, onSetCity, children }: PageHeaderProps) => {
   const { settings, meta } = useAppState();
   const { layout, hidden } = settings.look;
   const isCentred = layout === 'centre';
@@ -38,7 +39,7 @@ export const PageHeader = ({ onSaveTabs, onShowNews, children }: PageHeaderProps
         )}
       >
         {!hidden.includes('clock') && <Clock isCentred={isCentred} />}
-        <Weather />
+        {!hidden.includes('weather') && <Weather onSetCity={onSetCity} />}
       </div>
       <div
         className={cn(

@@ -51,7 +51,7 @@ Then load `dist/` as an unpacked extension.
 - **Search**: the web, your quests, bookmarks, notes and tasks from one box. Type `tq` in the address bar to jump to a quest.
 - **Library**: bookmarks, notes (plain, markdown, code) and task lists with reminders. Type `Call mum tomorrow 5pm` and the date is set.
 - **Make it yours**: themes or your own colour, day, dusk and night, your own photo, any font, glass, corners, layout, and which cards show.
-- **Focus timer**, editable favourite sites, and weather for a city of your choice.
+- **Focus timer**, editable favourite sites, and weather if you set a city.
 - **Your data is yours**: stored in your browser only, with one-click backup and restore.
 
 ## Tech Stack
@@ -60,7 +60,8 @@ React, TypeScript, Tailwind CSS, shadcn/ui, Vite, Vitest, Playwright and Biome. 
 
 ## External services
 
-- **Weather** sends the city name to an open source [Val Town](https://www.val.town/x/TabQuest/weatherAPI) endpoint. New installs start with Chennai. If that request fails for Chennai, TabQuest requests the temperature for fixed city coordinates from [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rounded to whole degrees). No device location is requested. Change or clear **Settings → General → Weather city** to choose another city or turn weather off.
+Nothing is contacted on a new install. Two features do, only when turned on:
+- **Weather**: sends the city name to a small open source [Val Town](https://www.val.town/x/TabQuest/weatherAPI) endpoint.
 - **Icons for every site**: asks Google's favicon service for each site's icon. This stays on for people updating from 1.x, who already had it. It is never used for tabs saved in a quest.
 
 ## Contributing

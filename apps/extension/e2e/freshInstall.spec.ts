@@ -67,11 +67,7 @@ test('day and year in progress are on from the start; nothing is marked "New" on
 test('a new install shows one question, no move notice, and saves no v1 keys', async () => {
   await page.getByRole('heading', { name: 'What are you working on?' }).waitFor();
   assert.equal(await page.getByText('with all your data').count(), 0);
-  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), [
-    'tq2:look',
-    'tq2:scene',
-    'tq2:weather',
-  ]);
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), ['tq2:look', 'tq2:scene']);
   await takeShot(page, 'fresh');
 });
 
@@ -97,27 +93,11 @@ test('quick entry stays available at the end of a long task list', async () => {
   await plan.getByText('No tasks for today').waitFor();
 });
 
-test('Chennai is shown on first run and clearing it turns off weather requests', async () => {
-  await page.getByText('Chennai', { exact: true }).waitFor();
-  await page.getByText('29°', { exact: true }).waitFor();
-  await page.route('https://tabquest.val.run/**', (route) => route.fulfill({ json: {} }), { times: 1 });
-  await page.route('https://api.open-meteo.com/**', (route) =>
-    route.fulfill({
-      json: { current: { temperature_2m: 26.2 } },
-      headers: { 'access-control-allow-origin': '*' },
-    }),
-  );
-  await page.evaluate(() => localStorage.removeItem('tq2:weather'));
-  await page.reload();
-  await page.getByText('26°', { exact: true }).waitFor();
-  await page.getByRole('link', { name: 'Weather by Open-Meteo' }).waitFor();
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const city = page.getByLabel('Weather city');
-  await expect(city).toHaveValue('Chennai');
-  await city.clear();
-  await city.press('Enter');
-  await page.getByText('Chennai', { exact: true }).waitFor({ state: 'detached' });
-  await page.evaluate(() => localStorage.removeItem('tq2:weather'));
+test('no city is assumed, and no server is contacted until asked', async () => {
+  await page.getByRole('button', { name: 'Set your city' }).click();
+  await expect(page.getByLabel('Weather city')).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
   const calls: string[] = [];
   page.on('request', (request) => {
     if (/^https?:/.test(request.url())) calls.push(request.url());
@@ -125,6 +105,11 @@ test('Chennai is shown on first run and clearing it turns off weather requests',
   await page.reload();
   await page.waitForTimeout(400);
   assert.deepEqual(calls, []);
+  // Someone who wants no weather can take the link away too.
+  const { settings } = await readStorage(page);
+  await writeStorage(page, { settings: { ...settings, look: { ...settings.look, hidden: ['weather'] } } });
+  await page.getByRole('button', { name: 'Set your city' }).waitFor({ state: 'detached' });
+  await writeStorage(page, { settings });
 });
 
 test('"Not now" leaves a plain search page, and a quest can still be started', async () => {

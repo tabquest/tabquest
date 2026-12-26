@@ -112,7 +112,7 @@ export const GLASS_LEVELS = ['clear', 'frosted', 'solid'] as const;
 export const CORNERS = ['sharp', 'soft', 'round'] as const;
 export const LAYOUTS = ['left', 'right', 'centre'] as const;
 export type Layout = (typeof LAYOUTS)[number];
-export const WIDGETS = ['clock', 'quest', 'tasks', 'favourites'] as const;
+export const WIDGETS = ['clock', 'weather', 'quest', 'tasks', 'favourites'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 /** Everything about the page that is taste. All of it is changed in the Customise panel. */

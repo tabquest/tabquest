@@ -12,6 +12,7 @@ const LAYOUTS: { layout: Layout; name: string }[] = [
 ];
 const WIDGETS: { widget: Widget; name: string }[] = [
   { widget: 'clock', name: 'Clock and date' },
+  { widget: 'weather', name: 'Weather' },
   { widget: 'quest', name: 'Quest' },
   { widget: 'tasks', name: 'Tasks and week' },
   { widget: 'favourites', name: 'Favourite sites' },

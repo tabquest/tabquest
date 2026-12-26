@@ -2,7 +2,7 @@ import { starterSites } from '@/domain/favouriteSites';
 import type { StorageArea, StoredItems } from '@/storage/area';
 import type { Lock } from '@/storage/database';
 import { parseRecordKey, recordKey } from '@/storage/recordKeys';
-import { DEFAULT_SETTINGS, type MigrationReport, type RecordKind } from '@/storage/records';
+import type { MigrationReport, RecordKind } from '@/storage/records';
 import { parseMeta, parseRecord } from '@/storage/validation';
 import { convertV1, V1_DATA_KEYS, V1_MARKER_KEYS } from './convertV1';
 import type { RawV1 } from './v1Reader';
@@ -64,7 +64,6 @@ export const migrateV1 = (
       // Seed only a new profile, in the same write as the one-time migration marker.
       const initial: StoredItems = {};
       if (!Object.keys(before).length) {
-        initial.settings = { ...DEFAULT_SETTINGS, city: 'Chennai' };
         for (const site of starterSites()) initial[recordKey('dock', site.id)] = site;
       }
       return finish(nothingToMove(now), initial);
