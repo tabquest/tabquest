@@ -4,6 +4,35 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2.0.0](https://github.com/tabquest/tabquest/compare/tabquest-v1.6.1...tabquest-v2.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* the 1.x interface and its themes are replaced. Saved data is moved over automatically.
+
+### Features
+
+* enha ui/ux for tabquest v2 ([73e23f3](https://github.com/tabquest/tabquest/commit/73e23f33d18ef551c18ba0330e69855a85eb0f4f))
+* **extension:** use Summit branding for browser icons and onboarding ([1e9dc66](https://github.com/tabquest/tabquest/commit/1e9dc6682723439431a70aceadf85c0c8e3a3ca3))
+* finish TabQuest 2.0 ([ceb970f](https://github.com/tabquest/tabquest/commit/ceb970f121333dd27e92c85787b26ef8cbfa392b))
+* glass redesign, mountain climb, Customise and a full tour ([f141b2c](https://github.com/tabquest/tabquest/commit/f141b2cebec6a2c9bd14ef8f97dd1c0de9780508))
+* polish TabQuest v2 layouts, favourites and first-run defaults ([d33adf8](https://github.com/tabquest/tabquest/commit/d33adf8201b5e1d474fdfef58ccda604e6875ecc))
+* rebuild the new tab page on a shared design system ([c106da7](https://github.com/tabquest/tabquest/commit/c106da7d23920e05bcb1402dd719592aa7a9b6bd))
+
+
+### Bug Fixes
+
+* always show items whose list is damaged or gone ([e8ed3f6](https://github.com/tabquest/tabquest/commit/e8ed3f6a4dca95b8db29f2682e9704d890098bd4))
+* assume no weather city, ask for it instead ([815ca25](https://github.com/tabquest/tabquest/commit/815ca25178b9225d13a71f42f392cb8b86b8d2f3))
+* close the gaps found in the last check before 2.0 ([54597d2](https://github.com/tabquest/tabquest/commit/54597d28a9ee8e93e6868818e6df963a2fc5ba91))
+* editing a favourite keeps a change made in another tab ([8284be0](https://github.com/tabquest/tabquest/commit/8284be018dc6bf198ab9e7a637502e42dd4eb5cc))
+* give people updating from 1.x the new default look ([d989126](https://github.com/tabquest/tabquest/commit/d989126bd999acfa8e7fe578994c4629cebed8e9))
+* keep an item's list when the list is damaged ([8947da3](https://github.com/tabquest/tabquest/commit/8947da3d90afbd982a168c58b2d7a9c2da604bff))
+* keep the typed hour when the clocks change ([09a0357](https://github.com/tabquest/tabquest/commit/09a03573fc3e198ffc6d8e9fad25413dc9a7606b))
+* restoring a backup no longer doubles the starter favourites ([e2dff1f](https://github.com/tabquest/tabquest/commit/e2dff1fcb0f534712895e6d9149526c2b94cdaa2))
+* six bugs found in review ([f5b2ad7](https://github.com/tabquest/tabquest/commit/f5b2ad7cdbfe3168497dc06a548b97b1e838f515))
+
 ## [1.6.1](https://github.com/tabquest/tabquest/compare/tabquest-v1.6.0...tabquest-v1.6.1) (2026-12-25)
 
 
