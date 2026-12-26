@@ -9,7 +9,7 @@ import { ThemePicker } from '@/features/settings/ThemePicker';
 import { Dialog } from '@/ui/Dialog';
 import { TabsToCard } from './TabsToCard';
 
-const Page = ({ title, text, children }: { title: string; text: string; children: ReactNode }) => (
+const Page = ({ title, text, children }: { title: ReactNode; text: string; children: ReactNode }) => (
   <>
     <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.02em] text-balance">{title}</h2>
     <p className="mt-2 mb-6 text-muted-foreground">{text}</p>
@@ -77,7 +77,12 @@ export const WelcomeDialog = ({ onClose, onStartTour }: WelcomeDialogProps) => {
         <div key={page} className="min-h-[22rem] animate-rise px-5 pt-6 sm:px-8 sm:pt-8">
           {page === 0 && (
             <Page
-              title="Welcome to TabQuest"
+              title={
+                <span className="flex items-center gap-2">
+                  <img src="/images/summit.svg" alt="" className="size-10 shrink-0" />
+                  Welcome to TabQuest
+                </span>
+              }
               text="Save your tabs and next step together as a quest. When you come back, Resume opens those tabs in one click."
             >
               <TabsToCard />
