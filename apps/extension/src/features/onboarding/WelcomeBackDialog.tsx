@@ -3,7 +3,6 @@ import { applyChange } from '@/actions/applyChange';
 import { downloadOriginalV1Data } from '@/features/settings/dataTransfer';
 import type { Change } from '@/storage/database';
 import type { MigrationReport } from '@/storage/records';
-import { useAppState } from '@/storage/useAppState';
 import { Dialog } from '@/ui/Dialog';
 import { attempt } from '@/ui/toastStore';
 
@@ -20,9 +19,9 @@ const listMoved = ({ moved }: MigrationReport): [what: string, where: string][] 
   return rows.filter(([amount]) => amount > 0).map(([amount, what, where]) => [count(amount, what), where]);
 };
 
-const describeRest = ({ rescued, failed, skipped }: MigrationReport, keptColour: boolean): string =>
+const describeRest = ({ rescued, failed, skipped }: MigrationReport): string =>
   [
-    keptColour ? 'Your theme colour is kept. Change it in Customise.' : 'Change the colours in Customise.',
+    'It has a new look. Change the colours in Customise.',
     rescued && `${count(rescued, 'task')} the old version had hidden ${rescued === 1 ? 'is' : 'are'} back.`,
     failed.length && `Damaged: ${failed.join(', ')}. The original is untouched and you can download it.`,
     skipped && `${count(skipped, 'empty entry', 'empty entries')} skipped.`,
@@ -42,7 +41,6 @@ export interface WelcomeBackDialogProps {
 
 /** What happened to a v1 user's data, once, in plain words. */
 export const WelcomeBackDialog = ({ report, onStartTour }: WelcomeBackDialogProps) => {
-  const { accent } = useAppState().settings;
   const hasFailed = report.failed.length > 0;
   const showAround = () => {
     void markSeen();
@@ -67,7 +65,7 @@ export const WelcomeBackDialog = ({ report, onStartTour }: WelcomeBackDialogProp
             </div>
           ))}
         </dl>
-        <p className="mt-5 text-muted-foreground">{describeRest(report, accent !== 'scene')}</p>
+        <p className="mt-5 text-muted-foreground">{describeRest(report)}</p>
         <div className="mt-8 flex flex-wrap justify-end gap-2">
           {(hasFailed || report.skipped > 0) && (
             <Button variant="ghost" onClick={() => void attempt(downloadOriginalV1Data())}>

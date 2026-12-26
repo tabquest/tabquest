@@ -58,6 +58,12 @@ describe('migrateV1', () => {
     await expect(migrateV1(area, frozenV1(fullV1), makeLock(), NOW)).rejects.toThrow('1 items');
     expect(area.items.meta).toBeUndefined();
   });
+  it('someone from 1.x gets the new default look, whatever theme they had', async () => {
+    const area = memoryArea();
+    await migrateV1(area, frozenV1({ settings: '{"theme":"cyber_neon"}' }), makeLock(), NOW);
+    const { settings } = await new Database(area, makeLock()).load();
+    expect(settings).toMatchObject({ scene: 'auto', accent: 'scene', look: { palette: 'violet' } });
+  });
   it('a fresh install gets no v1 leftovers', async () => {
     const area = memoryArea();
     expect(await migrateV1(area, frozenV1({}), makeLock(), NOW)).toMatchObject({ fromV1: false, seen: true });

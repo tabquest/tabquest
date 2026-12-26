@@ -69,7 +69,7 @@ test('update keeps the id; two tabs opening at once move the data exactly once',
     [1, 1, 2, 2, 1],
   );
   assert.equal(data.settings.name, 'Asha');
-  assert.deepEqual([data.settings.look.palette, data.settings.accent], ['violet', 'pink']); // Cyber Neon
+  assert.deepEqual([data.settings.look.palette, data.settings.accent], ['violet', 'scene']); // the new default, not their 1.x theme
 });
 
 test('v1 localStorage is byte-identical', async () => {
