@@ -1,6 +1,6 @@
 {
   "packages": {
-    ".": {
+    "apps/extension": {
       "release-type": "node",
       "package-name": "tabquest",
       "extra-files": [

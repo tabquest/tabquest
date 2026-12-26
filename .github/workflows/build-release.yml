@@ -46,9 +46,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check types and run tests
+        run: pnpm check
+
       - name: Read package version
         id: version
-        run: echo "value=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+        run: echo "value=$(node -p "require('./apps/extension/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Build Chrome package
         run: pnpm build:chrome
@@ -84,7 +87,7 @@ jobs:
 
       - name: Package Source Code (for Firefox review)
         run: |
-          zip -r "TabQuest_v${{ steps.version.outputs.value }}_source.zip" . -x "node_modules/*" ".git/*" "dist/*" "release-assets/*" "*.zip" ".vscode/*" ".editorconfig" ".gitignore"
+          zip -r "TabQuest_v${{ steps.version.outputs.value }}_source.zip" . -x "node_modules/*" "*/node_modules/*" ".git/*" "dist/*" "release-assets/*" "*.zip" ".vscode/*" ".editorconfig" ".gitignore"
 
       - name: Create or Update GitHub Release
         uses: ncipollo/release-action@v1

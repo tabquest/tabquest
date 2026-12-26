@@ -1,0 +1,362 @@
+@import "tw-animate-css";
+@import "./fonts.css";
+
+/*
+ * Every colour, corner and movement in TabQuest. Names follow shadcn/ui, so its components work as they are.
+ *
+ * A theme is three numbers set on <html>, not a list of colours:
+ *   --h        hue of the sky, the mountains and the windows
+ *   --glow     hue of the light on the horizon
+ *   --c        how much colour, 0 (grey) to 1
+ * plus the person's accent: --accent-h and --accent-c. Lightness is fixed per scene below, which is what
+ * keeps text readable whatever hue someone picks.
+ */
+@theme inline {
+  --font-sans: var(--font-text, "Figtree Variable"), system-ui, sans-serif;
+  --font-display: var(--font-heading, var(--font-text, "Figtree Variable")), system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--brand-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-glass-edge: var(--glass-edge);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+
+  --radius-sm: calc(8px * var(--corner, 1));
+  --radius-md: calc(12px * var(--corner, 1));
+  --radius-lg: calc(16px * var(--corner, 1));
+  --radius-xl: calc(22px * var(--corner, 1));
+  --radius-2xl: calc(28px * var(--corner, 1));
+  /* Buttons and the search box. */
+  --radius-control: var(--control-corner, 11px);
+
+  --shadow-lift: 0 1px 2px rgb(6 10 20 / 0.08), 0 18px 48px -16px rgb(6 10 20 / 0.42);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: linear(0, 0.36 9%, 0.84 20%, 1.03 29%, 1.07 37%, 1.02 53%, 0.998 70%, 1);
+
+  --animate-rise: rise 0.5s var(--ease-out) both;
+  --animate-deal: deal 0.5s var(--ease-spring) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+  /* The next step coming up. */
+  @keyframes deal {
+    from {
+      opacity: 0;
+      translate: 0 36px;
+      scale: 0.965;
+    }
+  }
+}
+
+/* Night, and whatever the other two scenes do not change. */
+:root {
+  color-scheme: dark;
+  --h: 293;
+  --glow: 25;
+  --c: 1.1;
+  --accent-h: var(--glow);
+  --accent-c: var(--c);
+
+  --sky:
+    radial-gradient(75% 46% at 62% 62%, oklch(0.64 calc(0.105 * var(--c)) var(--h) / 0.8), transparent 72%),
+    linear-gradient(
+      oklch(0.19 calc(0.046 * var(--c)) calc(var(--h) + 15)),
+      oklch(0.31 calc(0.067 * var(--c)) var(--h)) 34%,
+      oklch(0.56 calc(0.08 * var(--c)) var(--h)) 66%
+    );
+  --ridge-1: oklch(0.46 calc(0.065 * var(--c)) var(--h));
+  --ridge-2: oklch(0.37 calc(0.065 * var(--c)) var(--h));
+  --ridge-3: oklch(0.295 calc(0.055 * var(--c)) var(--h));
+  --ridge-4: oklch(0.225 calc(0.045 * var(--c)) var(--h));
+  --ridge-5: oklch(0.165 calc(0.035 * var(--c)) var(--h));
+  --mist: oklch(0.5 calc(0.06 * var(--c)) var(--h));
+  --stars: 1;
+
+  --background: oklch(0.19 calc(0.035 * var(--c)) var(--h));
+  --foreground: oklch(0.98 calc(0.008 * var(--c)) var(--h));
+  --muted: oklch(0.9 calc(0.03 * var(--c)) var(--h) / 0.11);
+  --muted-foreground: oklch(0.86 calc(0.03 * var(--c)) var(--h));
+  --popover: oklch(0.235 calc(0.035 * var(--c)) var(--h));
+  --secondary: oklch(0.9 calc(0.03 * var(--c)) var(--h) / 0.15);
+  --destructive: oklch(0.83 0.1 32);
+  --border: oklch(0.9 calc(0.03 * var(--c)) var(--h) / 0.18);
+  --input: oklch(0.9 calc(0.03 * var(--c)) var(--h) / 0.55);
+  --ring: var(--foreground);
+  --brand: oklch(0.84 calc(0.13 * var(--accent-c)) var(--accent-h));
+  --brand-foreground: oklch(0.22 calc(0.05 * var(--accent-c)) var(--accent-h));
+
+  --glass-fill: 78%;
+  --glass-blur: 30px;
+  --glass-edge: oklch(1 0 0 / 0.16);
+  --glass-shine: oklch(1 0 0 / 0.05);
+  --hill: oklch(0.29 calc(0.04 * var(--c)) var(--h));
+  --hill-far: oklch(0.425 calc(0.065 * var(--c)) var(--h));
+  --summits: oklch(0.52 calc(0.06 * var(--c)) var(--h));
+  --snow: oklch(0.77 calc(0.04 * var(--c)) var(--h));
+  --sun: oklch(0.94 calc(0.02 * var(--c)) var(--h));
+  --pines: oklch(0.35 calc(0.055 * var(--c)) var(--h));
+  --trail: oklch(0.71 calc(0.04 * var(--c)) var(--h));
+  --glass-shadow: 0 1px 3px rgb(6 10 20 / 0.06), 0 10px 36px -12px rgb(6 10 20 / 0.23);
+}
+:root[data-scene="dusk"] {
+  --sky:
+    radial-gradient(90% 42% at 65% 64%, oklch(0.9 calc(0.13 * var(--c)) var(--glow)), transparent 82%),
+    linear-gradient(
+      oklch(0.29 calc(0.06 * var(--c)) calc(var(--h) + 17)),
+      oklch(0.4 calc(0.065 * var(--c)) calc(var(--h) + 26)) 30%,
+      oklch(0.75 calc(0.1 * var(--c)) calc(var(--glow) - 27)) 54%,
+      oklch(0.85 calc(0.12 * var(--c)) var(--glow)) 69%
+    );
+  --ridge-1: oklch(0.61 calc(0.065 * var(--c)) calc(var(--h) + 60));
+  --ridge-2: oklch(0.47 calc(0.07 * var(--c)) calc(var(--h) + 28));
+  --ridge-3: oklch(0.36 calc(0.06 * var(--c)) var(--h));
+  --ridge-4: oklch(0.275 calc(0.05 * var(--c)) var(--h));
+  --ridge-5: oklch(0.2 calc(0.04 * var(--c)) var(--h));
+  --mist: oklch(0.62 calc(0.07 * var(--c)) var(--glow));
+  --stars: 0;
+  --background: oklch(0.24 calc(0.04 * var(--c)) var(--h));
+  --popover: oklch(0.265 calc(0.04 * var(--c)) var(--h));
+  --glass-fill: 80%;
+  --hill: oklch(0.32 calc(0.045 * var(--c)) var(--h));
+  --hill-far: oklch(0.46 calc(0.07 * var(--c)) var(--h));
+  --summits: oklch(0.57 calc(0.045 * var(--c)) var(--h));
+  --snow: oklch(0.84 calc(0.07 * var(--c)) var(--glow));
+  --sun: oklch(0.87 calc(0.13 * var(--c)) var(--glow));
+  --pines: oklch(0.38 calc(0.055 * var(--c)) var(--h));
+}
+:root[data-scene="day"] {
+  color-scheme: light;
+  /* The light on the horizon turns brown when it is dark enough to read on white, so use the theme's hue. */
+  --accent-h: var(--h);
+  --sky:
+    radial-gradient(80% 50% at 62% 60%, oklch(0.97 calc(0.035 * var(--c)) var(--glow)), transparent 74%),
+    linear-gradient(
+      oklch(0.875 calc(0.05 * var(--c)) var(--h)),
+      oklch(0.96 calc(0.015 * var(--c)) var(--h)) 37%,
+      oklch(0.96 calc(0.02 * var(--c)) var(--glow)) 75%
+    );
+  --ridge-1: oklch(0.86 calc(0.03 * var(--c)) var(--h));
+  --ridge-2: oklch(0.76 calc(0.055 * var(--c)) var(--h));
+  --ridge-3: oklch(0.65 calc(0.064 * var(--c)) var(--h));
+  --ridge-4: oklch(0.51 calc(0.065 * var(--c)) var(--h));
+  --ridge-5: oklch(0.39 calc(0.05 * var(--c)) var(--h));
+  --mist: oklch(0.93 calc(0.025 * var(--c)) var(--h));
+  --stars: 0;
+
+  --background: oklch(0.95 calc(0.015 * var(--c)) var(--h));
+  --foreground: oklch(0.21 calc(0.025 * var(--c)) var(--h));
+  --muted: oklch(0.35 calc(0.05 * var(--c)) var(--h) / 0.08);
+  --muted-foreground: oklch(0.37 calc(0.03 * var(--c)) var(--h));
+  --popover: oklch(0.992 calc(0.004 * var(--c)) var(--h));
+  --secondary: oklch(0.35 calc(0.05 * var(--c)) var(--h) / 0.1);
+  --destructive: oklch(0.44 0.15 30);
+  --border: oklch(0.35 calc(0.05 * var(--c)) var(--h) / 0.16);
+  --input: oklch(0.35 calc(0.05 * var(--c)) var(--h) / 0.55);
+  --brand: oklch(0.47 calc(0.14 * var(--accent-c)) var(--accent-h));
+  --brand-foreground: oklch(0.99 0 0);
+
+  --glass-fill: 85%;
+  --glass-edge: oklch(1 0 0 / 0.7);
+  --glass-shine: oklch(1 0 0 / 0.8);
+  --hill: oklch(0.925 calc(0.028 * var(--c)) var(--h));
+  --hill-far: oklch(0.755 calc(0.063 * var(--c)) var(--h));
+  --summits: oklch(0.845 calc(0.045 * var(--c)) var(--h));
+  --snow: oklch(0.985 calc(0.01 * var(--c)) var(--glow));
+  --sun: oklch(0.87 calc(0.1 * var(--c)) var(--glow));
+  --pines: oklch(0.66 calc(0.075 * var(--c)) var(--h));
+  --trail: oklch(0.49 calc(0.05 * var(--c)) var(--h));
+  --glass-shadow: 0 1px 3px rgb(6 10 20 / 0.04), 0 10px 36px -12px rgb(6 10 20 / 0.15);
+}
+
+/* How much of the wallpaper shows through a card. */
+:root[data-glass="clear"] {
+  --glass-fill: 40%;
+  --glass-blur: 22px;
+}
+:root[data-glass="clear"][data-scene="dusk"] {
+  --glass-fill: 65%;
+}
+:root[data-glass="clear"][data-scene="day"] {
+  --glass-fill: 58%;
+}
+:root[data-glass="solid"] {
+  --glass-fill: 100%;
+}
+
+:root[data-corners="sharp"] {
+  --corner: 0.3;
+  --control-corner: 5px;
+}
+:root[data-corners="round"] {
+  --corner: 1.35;
+  --control-corner: 999px;
+}
+
+/* The one surface of the page: cards, bars and the panel you change the page with. */
+@utility glass {
+  border: 1px solid var(--glass-edge);
+  background: color-mix(in oklab, var(--popover) var(--glass-fill), transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur));
+}
+/* Nothing behind a solid card is visible, so do not pay for the blur. */
+:root[data-glass="solid"] .glass {
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    /* biome-ignore lint/complexity/noImportantStyles: a system wish wins over the setting. */
+    --glass-fill: 100% !important;
+  }
+}
+
+/* Answers a press before anything else happens. */
+@utility press {
+  transition:
+    scale 0.35s var(--ease-spring),
+    background-color 0.18s,
+    color 0.18s,
+    opacity 0.18s;
+  &:active {
+    scale: 0.965;
+    transition-duration: 0.08s;
+  }
+}
+
+/* Keep the light in the open sky between the cards and the edge of the window. */
+.sky-light {
+  position: absolute;
+  right: max(1.25rem, 25vw - 18rem);
+  top: 23%;
+  translate: 50% -50%;
+  width: clamp(1.55rem, 25vw - 18rem, 3.6rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--sun);
+  background: linear-gradient(var(--snow), currentColor);
+  box-shadow:
+    0 0 2rem color-mix(in oklab, currentColor 50%, transparent),
+    0 0 5rem 1rem color-mix(in oklab, currentColor 25%, transparent);
+
+  &[data-light="dusk"] {
+    top: 37%;
+  }
+  &[data-light="night"] {
+    background:
+      radial-gradient(circle at 28% 64%, var(--snow) 0 8%, transparent 9%),
+      radial-gradient(circle at 46% 79%, var(--snow) 0 4%, transparent 5%),
+      radial-gradient(circle at 72% 30%, var(--snow) 0 5%, transparent 6%),
+      linear-gradient(145deg, currentColor 30%, var(--snow));
+  }
+  @media (width < 64rem) {
+    display: none;
+  }
+}
+
+/* A small name on hover or keyboard focus: <button class="tip" aria-label="Edit"> */
+@utility tip {
+  position: relative;
+  &::after {
+    content: attr(aria-label);
+    position: absolute;
+    z-index: 40;
+    bottom: calc(100% + 6px);
+    right: var(--tip-right, auto);
+    left: var(--tip-left, 50%);
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--foreground);
+    color: var(--background);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+    max-width: min(14rem, 65vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    translate: var(--tip-shift, -50%) 4px;
+    transition:
+      opacity 0.15s,
+      translate 0.25s var(--ease-out),
+      visibility 0.15s;
+  }
+  &:is(:hover, :focus-visible)::after {
+    visibility: visible;
+    opacity: 1;
+    translate: var(--tip-shift, -50%) 0;
+    transition-delay: 0.35s;
+  }
+}
+/* For a button near the right edge, where a centred name would stick out of the page. */
+@utility tip-end {
+  --tip-left: auto;
+  --tip-right: 0;
+  --tip-shift: 0;
+}
+@layer base {
+  /* Everything is sized in rem, so this scales the whole page. */
+  html {
+    font-size: calc(100% * var(--text-scale, 1));
+  }
+  /* A large window gets a larger page instead of a small one in the middle. */
+  @media (min-width: 1700px) and (min-height: 900px) {
+    html {
+      font-size: calc(118.75% * var(--text-scale, 1));
+    }
+  }
+  h1,
+  h2,
+  time {
+    font-family: var(--font-heading, var(--font-text, "Figtree Variable")), system-ui, sans-serif;
+  }
+  button,
+  select,
+  summary,
+  [role="tab"],
+  [role="option"],
+  label:has(input[type="checkbox"], input[type="radio"]) {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    /* biome-ignore-start lint/complexity/noImportantStyles: it has to win over every other rule. */
+    transition: none !important;
+    animation: none !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: end of the block above. */
+  }
+}

@@ -1,0 +1,14 @@
+{
+    "extName": {
+        "message": "TabQuest - Nouvel onglet pour la productivité",
+        "description": "Extension name"
+    },
+    "extDescription": {
+        "message": "Gardez les onglets de ce qui n'est pas fini, avec la prochaine étape. Retrouvez-les en un clic dans le nouvel onglet. Gratuit.",
+        "description": "Extension description"
+    },
+    "extShortDescription": {
+        "message": "Gardez vos onglets avec une prochaine étape. Retrouvez-les en un clic.",
+        "description": "Short description"
+    }
+}

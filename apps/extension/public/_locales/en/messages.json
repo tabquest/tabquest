@@ -1,0 +1,14 @@
+{
+    "extName": {
+        "message": "TabQuest - New Tab for Productivity",
+        "description": "Extension name"
+    },
+    "extDescription": {
+        "message": "Save the tabs of anything unfinished, with your next step. Bring them back in one click from your new tab. Free, open source.",
+        "description": "Extension description"
+    },
+    "extShortDescription": {
+        "message": "Save your tabs with a next step. Bring them back in one click.",
+        "description": "Short description"
+    }
+}

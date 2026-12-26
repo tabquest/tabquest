@@ -1,0 +1,14 @@
+{
+    "extName": {
+        "message": "TabQuest - Новая вкладка для продуктивности",
+        "description": "Extension name"
+    },
+    "extDescription": {
+        "message": "Сохраняйте вкладки незаконченных дел вместе со следующим шагом. Возвращайте их одним кликом с новой вкладки. Бесплатно.",
+        "description": "Extension description"
+    },
+    "extShortDescription": {
+        "message": "Сохраняйте вкладки со следующим шагом. Возвращайте их одним кликом.",
+        "description": "Short description"
+    }
+}

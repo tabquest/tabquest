@@ -1,9 +1,11 @@
-/node_modules
-/dist
-*.env
+node_modules
+dist
+.env.*.local
 .env.local
 *.zip
 .DS_Store
 *.log
 /public/manifest.json
 .agent
+# A real secret may only live in the API, never in the extension or the website.
+/apps/api/.env

@@ -1,0 +1,14 @@
+{
+    "extName": {
+        "message": "TabQuest - Nueva pestaña para productividad",
+        "description": "Extension name"
+    },
+    "extDescription": {
+        "message": "Guarda las pestañas de lo que dejaste a medias, con tu próximo paso. Recupéralas con un clic desde la nueva pestaña. Gratis.",
+        "description": "Extension description"
+    },
+    "extShortDescription": {
+        "message": "Guarda tus pestañas con un próximo paso. Recupéralas con un clic.",
+        "description": "Short description"
+    }
+}

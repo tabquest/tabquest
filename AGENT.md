@@ -1,155 +1,77 @@
-# AGENT.md — AI-Centric Contribution Guide for TabQuest 🚀
+# Working on TabQuest
 
-Welcome, AI Agent! This document is your primary source of truth for understanding the **TabQuest** codebase, its architectural "vibe," and the strict standards for contribution.
+TabQuest is a new tab page built around the **quest**: something to finish, with its tabs, its steps and a next step. Every feature should help someone put work down or pick it back up. No streaks, points or badges.
 
-## 🧬 Codebase DNA & "Vibe"
-TabQuest is a **premium productivity suite** (Bookmarks, Tasks, Notes) built as a browser extension. The "vibe" is:
-- **Glassmorphic & Aesthetic**: Transparent surfaces, subtle glows, and smooth transitions.
-- **Theme-Driven**: Highly customized through a robust CSS variable system (`src/utils/themes.js`).
-- **Motion-Heavy**: Uses `framer-motion` for almost all transitions (Spring-based).
-- **Clean Structure**: Component-driven with a focus on reusability and semantic styling.
+## Folders
 
----
+This is a pnpm workspace.
 
-## 🛠 Tech Stack & Tooling
-- **Core**: React 19, Redux Toolkit, Vite.
-- **Styling**: Tailwind CSS v4 (using the `@tailwindcss/vite` plugin).
-- **Icons**: `lucide-react` (primary), `react-icons` (fallback).
-- **Animations**: `framer-motion`.
-- **Package Manager**: `pnpm` (strictly required).
-- **Environment**: Multi-browser support (Chrome, Edge, Firefox) handled via `chooseMode.js`.
+| Folder | What |
+| --- | --- |
+| `apps/extension` | The extension. Everything below is about this folder unless it says otherwise |
+| `packages/ui` | The design system, used by the extension and the website |
+| `apps/api` | The server. A placeholder until 2.0 has been tested with real people |
+| `apps/landing` | The website. Also a placeholder |
 
----
+## Commands, from the root
 
-## 🧠 State & Data Persistence
-TabQuest uses a hybrid approach for performance and reliability:
-- **Redux Toolkit (RTK)**: Handles synchronous UI state across the application.
-- **LocalStorage**: The primary persistence layer for user data (Bookmarks, Tasks, Notes, Settings).
+- `pnpm install`, `pnpm dev` (plain web page, data kept under `tq2dev:` keys)
+- `pnpm dev:ui`: every component in every scene. Also `pnpm dev:api` and `pnpm dev:landing`
+- `pnpm check`: format, lint, types and unit tests. `pnpm format` fixes what can be fixed
+- `pnpm build:chrome` / `build:edge` / `build:firefox`: writes `dist/` in the root
+- `pnpm e2e`: real browser checks against a Chrome build in `dist/`
 
-### Data Flow Pattern:
-1.  **Redux Slices**: Each feature has a slice in `src/utils/redux/` (e.g., `bookmarkSlice.js`).
-2.  **Persistence**: Reducers manually call a local `saveToStorage()` function using a specific key (e.g., `bookmarkManager`, `settings`).
-3.  **Hydration**: Key components perform a "Hydration" step in `useEffect` on mount:
-    ```javascript
-    useEffect(() => {
-      const data = loadFromLocalStorage();
-      dispatch(setInitialState(data));
-    }, []);
-    ```
-4.  **Consistency**: Before adding new fields to a slice, ensure they are added to both the `initialState` and the corresponding `load/save` helpers to prevent data loss.
+## Addresses
 
----
+Our own web addresses live in `apps/extension/.env` and are read only through `src/platform/env.ts`. Copy the file to `.env.local` to change one on your machine. **Never put a secret there**: every value ends up readable inside the extension. Secrets belong in `apps/api/.env`, which Git ignores.
 
-## 🚀 Setup & Development Workflow
-AI Agents should follow these steps to initialize the environment:
+## Map
 
-1. **Install Dependencies**:
-   ```bash
-   pnpm install
-   ```
-2. **Launch Development Mode**:
-   TabQuest uses a custom launcher to sync manifests. Run:
-   ```bash
-   pnpm dev
-   ```
-   *Note: This will prompt you to select a target browser (Chrome, Edge, or Firefox).*
+A file may import only from rows above its own, never from rows below. `src/ui` is stricter: it may use only `src/platform`. The linter fails the build otherwise, and also on import cycles.
 
-3. **Build Target**:
-   ```bash
-   pnpm build:chrome
-   # or build:firefox, build:edge
-   ```
+| Path | What |
+| --- | --- |
+| `src/platform` | The browser: extension API, web addresses, downloads |
+| `src/storage` | Record types (`records.ts`), their checks (`validation.ts`), the only way to save (`database.ts`) |
+| `src/domain` | The rules, as plain functions: quests, tasks, lists, dates, backup, the tour. No React, no browser |
+| `src/migration` | Moves 1.x data over. `convertV1.ts` converts, `migrateV1.ts` saves and verifies |
+| `src/ui` | Shared parts that only make sense in the extension: messages, site icons. The rest comes from `@tabquest/ui` |
+| `src/actions` | Things a person does: save a change, tell them, offer Undo. Used by every screen |
+| `src/features` | The screens: `home`, `library`, `quests`, `settings`, `popup`, `onboarding`, and `appearance` (themes, mountains, photo) |
+| `src/background` | Reminders, badge, right-click menu, `tq` in the address bar. Uses no screen code |
+| `src/app`, `src/entries` | Starts a page: load data, set colours, draw, recover from a crash |
+| `tests`, `e2e` | Unit tests by layer (Vitest), real browser tests (Playwright) |
+| `manifests` | One manifest per browser |
 
----
+## Rules for code
 
-## 🎨 Styling Philosophy & Themes
-**CRITICAL**: Do NOT use hardcoded colors (e.g., `text-blue-500`) unless they are intentional "brand" colors.
-- Use **Theme Tokens** located in `src/utils/themes.js`.
-- These are mapped to CSS variables like `--tq-accent`, `--tq-surface-1`, etc.
-- In Tailwind v4, you can reference these directly or via custom classes in `index.css`.
+1. Everything is TypeScript. The one exception is `public/boot.js`, which runs before the bundle.
+2. `PascalCase.tsx` holds the component it is named after, `useThing.ts` a hook, `camelCase.ts` anything else. `packages/ui` uses shadcn's `kebab-case.tsx`. Named exports only.
+3. One exported component per file. A small helper only it uses may stay beside it. In `packages/ui` one file may hold a family, such as `tabs.tsx`.
+4. A rule about data is a pure function in `domain`: it takes the state and returns a `Change`, or `null` for nothing. Test it there. Components only call it through `actions`.
+5. No `any`, no `!`, no nested ternaries. A cast is allowed only where a value enters from outside, such as storage or a browser API with missing types.
+6. Say names in full: `task`, not `t`. Booleans read as a question: `isOpen`, `hasFailed`.
+7. A comment says why, not what.
+8. A new feature adds a stop to `TOUR` in `domain/tour.ts`. See the end of `DESIGN.md`.
 
-Example of the "Premium" look:
-```jsx
-<motion.div 
-  className="bg-[var(--tq-glass-bg)] border border-[var(--tq-glass-border)] backdrop-blur-md rounded-2xl"
-  whileHover={{ scale: 1.02 }}
->
-  {/* Content */}
-</motion.div>
-```
+## Rules for data
 
-## 🧩 Architectural Patterns & Quirks
-To avoid confusing the AI, follow these patterns found in the wild:
+1. **Never write to or delete a 1.x localStorage key.** It is the user's original copy. Keys owned by 2.x start with `tq2:`.
+2. **Save only through `db.update()`.** It re-reads storage inside a lock, so two tabs cannot overwrite each other. Build the change from the state it hands you, never from what a component rendered earlier.
+3. One storage key per item (`quest:<id>`, `note:<id>`). Do not store lists of items under one key.
+4. Changed a record's shape? Update its check in `validation.ts` so old data still reads. Unknown fields are kept.
+5. Deleting offers Undo. Deleting a list or collection never deletes what is inside.
 
-1.  **Redux-Driven Persistence (Bookmarks, Settings)**:
-    - Reducers in the slice (e.g., `src/utils/redux/bookmarkSlice.js`) manually call a helper like `saveToStorage(state)` on every modification.
-2.  **Stateless Redux Hydration (Notes)**:
-    - The slice (e.g., `src/utils/redux/notesSlice.js`) calls `loadFromStorage()` directly within the `initialState` definition.
-    - Tasks (`taskSlice.js`) work the same way. They load at start so reminders work without opening the Tasks panel.
-3.  **Several Open Tabs**:
-    - `src/utils/redux/tabSync.js` re-reads localStorage before every change and when another tab saves. A new saved slice needs its keys listed there and a `reload` reducer.
-    - Pass ids and changes to reducers, never a whole list a component read earlier.
+## Rules for permissions
 
-**Agent Instruction**: Before modifying a feature, identify which of these patterns it uses. Do not mix patterns within the same feature.
+Adding a permission that shows a warning **turns the extension off** for everyone until they accept it. Anything like that goes in `optional_permissions` and is requested from a click (`askPermission`).
 
-### 🔑 Storage Keys
-- `bookmarkManager`: Key for Bookmarks.
-- `notesManager`: Key for Notes.
-- `settings`: Key for Settings.
-- `tasks`: Key for Tasks (in `src/utils/storage.js`).
-- **Spring Animations**: We favor "Glassmorphic" motion. Use `stiffness: 100` and `damping: 20` for a premium feel. Avoid standard `ease-in-out` transitions for primary UI panels.
+## Rules for the look
 
----
+Read `DESIGN.md` first: it gives the reason for every choice. Colours exist only in `packages/ui/src/tokens.css`; components use names such as `bg-popover` and `text-muted-foreground`. Check a change in day, dusk and night, and at 1280x640. Text is at least 14px. Everything works from the keyboard. The browser tests measure text contrast on the drawn page and fail below 4.5:1.
 
-## 📝 Git & Commit Standards
-We use **Conventional Commits**. Husky and Commitlint will reject non-compliant messages.
+The code the first paint needs stays under 120 KB gzipped. Dialogs load right after it: import them from `PagePanel.tsx` or with `lazy`, never from a file the page itself uses.
 
-**Format**: `<type>(<scope>): <subject>`
-- **feat**: New feature.
-- **fix**: Bug fix.
-- **docs**: Documentation changes.
-- **style**: Changes that do not affect the meaning of the code (white-space, formatting, etc).
-- **refactor**: A code change that neither fixes a bug nor adds a feature.
-- **perf**: Performance improvements.
-- **test**: Adding missing tests or correcting existing tests.
-- **chore**: Changes to the build process or auxiliary tools.
+## Commits
 
----
-
-## 🛠 Pull Request Protocol
-1. **Branching**: `feat/your-feature-name` or `fix/issue-description`.
-2. **Self-Review Checklist for Agents**:
-   - [ ] Is it responsive? (Check `MobileView.jsx` logic).
-   - [ ] Does it respect the current Theme? (Check CSS vars).
-   - [ ] Are animations smooth? (Prefer `stiffness: 100`, `damping: 20` type springs).
-   - [ ] Is it tested? (Add to `src/__tests__`).
-3. **PR Description**: Must include an "AI Walkthrough" of the changes and a breakdown of performance/UI impacts.
-
----
-
-## 🗺 Directory Map
-- `/src/components`: UI components, organized by feature folders (e.g., `BookmarkComponent`).
-- `/src/features`: Larger functional modules or views.
-- `/src/utils`: Redux store, themes, and shared constants.
-- `/scripts`: Custom build scripts.
-- `/manifests`: Target-specific browser manifest files.
-
----
-
-## 🌐 External Services & APIs
-TabQuest depends on the following external services. AI Agents should be aware of these when debugging or proposing features:
-- **Weather API**: `https://tabquest.val.run/weather?city=`
-  - **Backend**: [Val Town Weather API](https://www.val.town/x/TabQuest/weatherAPI)
-  - **Note**: This is a custom proxy to protect API keys and aggregate data.
-- **Favicon Service**: `https://www.google.com/s2/favicons?sz=64&domain=`
-- **Feedback API**: Google Apps Script endpoint.
-
----
-
-## 🤖 Interaction Guardrails
-
-- **No Refactor Sprawl**: If asked to fix a bug, do not refactor the entire file unless explicitly requested.
-- **Preserve Aesthetic**: If adding a new UI element, ensure it uses the glassy/premium design language.
-- **Ask Before Deleting**: Never remove features or legacy themes without confirmation.
-
-TabQuest is about **Productivity with Class**. Now go build something beautiful. 🚀
+Conventional Commits, enforced by a hook. `release-please` sets the version, so do not edit it by hand. Pushing a version tag publishes to all three stores.

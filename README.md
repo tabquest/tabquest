@@ -1,6 +1,6 @@
 # TabQuest: Open Source Browser Extension
 
-TabQuest is a productivity-focused **Open Source Browser Extension** designed to help you manage bookmarks, tasks, and notes with a clean and customizable interface.
+TabQuest is an **open source new tab page** for picking work back up. Save the tabs, the steps and the next thing to do as a **quest**, close everything, and resume it later in one click.
 
 [![Chrome](https://img.shields.io/badge/Chrome-Web_Store-blue?logo=google-chrome&logoColor=white)](https://chromewebstore.google.com/detail/tabquest-new-tab-for-prod/ccghcponodnglklmafecngphpilfijpd)
 [![Firefox](https://img.shields.io/badge/Firefox-Add--ons-orange?logo=firefox-browser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/tabquest-productivity-tool/)
@@ -19,48 +19,50 @@ First, install dependencies:
   pnpm install
 ```
 
-To start the development server:
+To start the development server (runs as a normal web page, without the browser's extension features):
 ```bash
   pnpm dev
 ```
 
+This is a pnpm workspace: the extension is in `apps/extension`, the design system in `packages/ui` (`pnpm dev:ui` shows it). `apps/api` and `apps/landing` are placeholders for now.
+
+To point the extension at other addresses, copy `apps/extension/.env` to `apps/extension/.env.local` and edit that.
+
 ## Build
 
-To create a production build for Chrome, Firefox, or Edge:
+```bash
+  pnpm build:chrome   # or build:edge, build:firefox
+```
+Then load `dist/` as an unpacked extension.
+
+## Check
 
 ```bash
-  pnpm build
+  pnpm check          # format, lint, types and unit tests
+  pnpm format         # fixes what can be fixed
+  pnpm build:chrome && pnpm e2e   # real browser: updates a 1.x install, then a fresh one
 ```
-
-Individual platform builds:
-```bash
-  pnpm build:chrome
-  pnpm build:firefox_edge
-```
+`pnpm e2e` needs a browser once: `pnpm --filter @tabquest/extension exec playwright install chromium`.
 
 ## Features
 
-- <b>Bookmarks Management</b>: Save, organize, and search bookmarks effortlessly.
-
-- <b>Tasks (Todos)</b>: Keep track of your to-dos with a simple and intuitive interface.
-
-- <b>Notes and Code Snippets</b>: Create and search notes, with support for code snippets.
-
-- <b>Customizable Home Page</b>: Personalize your home page for quick access to your favorite sites and social media.
-
-- <b>Clean, Professional UI</b>: Enjoy a consistent and visually appealing interface.
+- **Quests**: a goal with its tabs, steps and notes, drawn as a climb up a mountain. Save open tabs into it from the page, the toolbar, right-click or `Alt+Q`, and bring them back in one click.
+- **Day and year in progress**, and your week at a glance.
+- **Search**: the web, your quests, bookmarks, notes and tasks from one box. Type `tq` in the address bar to jump to a quest.
+- **Library**: bookmarks, notes (plain, markdown, code) and task lists with reminders. Type `Call mum tomorrow 5pm` and the date is set.
+- **Make it yours**: themes or your own colour, day, dusk and night, your own photo, any font, glass, corners, layout, and which cards show.
+- **Focus timer**, editable favourite sites, and weather if you set a city.
+- **Your data is yours**: stored in your browser only, with one-click backup and restore.
 
 ## Tech Stack
 
-**Client:** React, Redux, TailwindCSS, Vite, Framer-motion
-**Backend (Val Town):** [Weather API](https://www.val.town/x/TabQuest/weatherAPI)
+React, TypeScript, Tailwind CSS, shadcn/ui, Vite, Vitest, Playwright and Biome. See [AGENT.md](AGENT.md) for how it fits together and [DESIGN.md](DESIGN.md) for how it should look.
 
-## External APIs
+## External services
 
-TabQuest leverages public and custom APIs to provide dynamic features:
-- **Weather API**: Powered by a custom [Val Town](https://www.val.town/x/TabQuest/weatherAPI) endpoint that aggregates weather data. The backend code is open-source and unlisted for transparency.
-- **Favicon Service**: Uses Google's S2 favicon service for bookmark icons.
-- **Feedback**: Integrated via a custom Google Apps Script.
+Nothing is contacted on a new install. Two features do, only when turned on:
+- **Weather**: sends the city name to a small open source [Val Town](https://www.val.town/x/TabQuest/weatherAPI) endpoint.
+- **Icons for every site**: asks Google's favicon service for each site's icon. This stays on for people updating from 1.x, who already had it. It is never used for tabs saved in a quest.
 
 ## Contributing
 

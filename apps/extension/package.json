@@ -1,0 +1,37 @@
+{
+  "name": "@tabquest/extension",
+  "version": "1.6.1",
+  "private": true,
+  "description": "TabQuest: an open source new tab that takes you back to what you were doing. Save tabs with a next step, resume them in one click.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:chrome": "node scripts/build.ts chrome",
+    "build:edge": "node scripts/build.ts edge",
+    "build:firefox": "node scripts/build.ts firefox",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@tabquest/ui": "workspace:*",
+    "lucide-react": "^1.49.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-markdown": "^10.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/typography": "0.5.20",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react-swc": "^4.3.3",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.3.1",
+    "vitest": "^5.1.2"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,14 @@
+{
+    "extName": {
+        "message": "TabQuest - उत्पादकता के लिए नया टैब",
+        "description": "Extension name"
+    },
+    "extDescription": {
+        "message": "अधूरे काम के टैब अगले कदम के साथ सहेजें। नए टैब से एक क्लिक में सब वापस खोलें। मुफ़्त और ओपन सोर्स।",
+        "description": "Extension description"
+    },
+    "extShortDescription": {
+        "message": "अपने टैब अगले कदम के साथ सहेजें। एक क्लिक में वापस खोलें।",
+        "description": "Short description"
+    }
+}

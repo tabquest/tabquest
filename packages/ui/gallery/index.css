@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "../src/tokens.css";
+@source "../src";
+
+body {
+  @apply min-h-screen font-sans text-foreground;
+  background: var(--sky) fixed;
+}

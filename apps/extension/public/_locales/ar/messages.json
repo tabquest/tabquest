@@ -1,0 +1,14 @@
+{
+    "extName": {
+        "message": "TabQuest - علامة تبويب جديدة للإنتاجية",
+        "description": "Extension name"
+    },
+    "extDescription": {
+        "message": "احفظ علامات تبويب عملك غير المكتمل مع خطوتك التالية، وأعد فتحها بنقرة واحدة من علامة التبويب الجديدة. مجاني ومفتوح المصدر.",
+        "description": "Extension description"
+    },
+    "extShortDescription": {
+        "message": "احفظ علامات التبويب مع خطوتك التالية، وأعد فتحها بنقرة واحدة.",
+        "description": "Short description"
+    }
+}
